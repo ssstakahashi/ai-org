@@ -19,6 +19,7 @@ export type AppNavLayout = "bar" | "drawer";
 export const APP_NAV: AppNavItem[] = [
 	{ kind: "link", href: "/", label: "業務台帳", matchRoot: true },
 	{ kind: "link", href: "/today", label: "今日のタスク" },
+	{ kind: "link", href: "/diary", label: "日記" },
 	{
 		kind: "group",
 		id: "posts",

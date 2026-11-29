@@ -69,7 +69,9 @@ OpenAPI / Swagger は無い。リポジトリ上の正本は `docs/api-rules.md`
 | `GET` / `PUT` | `/apps/test-plans` | reader / writer | App ごとのテスト計画（1 App 1 件。`PUT` は `app_name_id` と `body`。配列は `plans`） |
 | `GET` / `PUT` / `DELETE` | `/apps/test-results`、`/apps/test-results/{id}` | reader / writer | テスト結果の一覧・登録・更新・削除。`outcome` は `pass` / `fail` / `partial` / `blocked` / `skipped` / `info`。一覧は `app_name_id`・`requirement_id`・`limit`・`cursor`・`updated_since`（`recorded_at` 基準）。`requirement_id` を付けるのは、対象要件の status が `done` のとき |
 | `GET` / `PUT` | `/ledger/tasks`、`/ledger/tasks/{id}` | reader / publisher | 業務台帳。`GET /ledger/tasks/{id}` は単体取得（無いときはレコード `not_found`）。公開タスクを done にする |
-| `GET` | `/export` | reader 以上 | 全件 JSON（`app_requirement_comments` を含む） |
+| `GET` | `/diary` | reader 以上 | 日記の一覧（新しい日から）。`from` `to`（`YYYY-MM-DD`）、`q`（本文の部分一致）、`limit`（既定 50、最大 200）、`cursor`（前回の `next_cursor`）。`{"entries":[…],"total":n,"next_cursor":"YYYY-MM-DD" または null}` |
+| `GET` / `PUT` | `/diary/{date}` | reader / writer | 1 日分の取得と upsert。`{date}` は日本時間の `YYYY-MM-DD` または `today`。`GET` で無い日は `not_found`。`PUT` は `{"body":"…"}` が必須（Markdown。空文字も可、最大 10 万文字）。任意の `source` と `author_name`（省略時は API キー名）、`base_updated_at`（指定すると、その `updated_at` と一致するときだけ更新し、違えば `409 conflict`）。削除はない |
+| `GET` | `/export` | reader 以上 | 全件 JSON（`app_requirement_comments` と `diary_entries` を含む） |
 | `POST` | `/ingest-reports` | writer | `accepted: 0` のとき理由つきで通知 |
 
 ### 画像アップロード例
@@ -133,6 +135,24 @@ curl -sS -X PATCH {{API_V1_BASE}}/apps/requirements/req_abc/comments/reqc_abc \
 ```
 
 要件が無いときは `404` `{"error":{"code":"not_found","message":"要件が見つかりません","detail":{}}}`。
+
+### 日記の例
+
+```bash
+curl -sS -H "X-API-Key: YOUR_READER_KEY" \
+  "{{API_V1_BASE}}/diary?from=2026-11-01&to=2026-11-30&q=打ち合わせ"
+
+curl -sS -H "X-API-Key: YOUR_READER_KEY" {{API_V1_BASE}}/diary/2026-11-29
+
+curl -sS -X PUT {{API_V1_BASE}}/diary/today \
+  -H "X-API-Key: YOUR_WRITER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"body":"## 今日\n- 打ち合わせ","source":"cursor","base_updated_at":"2026-11-29 01:23:45"}'
+
+# 200 {"entry":{"id":"diary_...","entry_date":"2026-11-29","body":"...","source":"cursor","author_name":"...","created_at":"...","updated_at":"..."},"created":false}
+```
+
+日付が不正なら `400` `invalid_date`。同じ日を 2 人が書いたときは、`base_updated_at` を付けた側が `409` になる。`source` と `author_name` は最後に書いた側の値になる（画面から保存すると空に戻る）。
 
 ## このアプリ外の API
 

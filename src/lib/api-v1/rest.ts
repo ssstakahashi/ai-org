@@ -1511,7 +1511,7 @@ export async function deleteX(db: D1Database, id: string) {
 }
 
 export async function exportAll(db: D1Database) {
-	const [posts, ideas, xPosts, employees, names, requirements, requirementComments, testPlans, testResults, tasks] =
+	const [posts, ideas, xPosts, employees, names, requirements, requirementComments, testPlans, testResults, tasks, diary] =
 		await Promise.all([
 			db.prepare(`SELECT * FROM blog_posts`).all<Record<string, unknown>>(),
 			db.prepare(`SELECT * FROM blog_ideas`).all<Record<string, unknown>>(),
@@ -1531,6 +1531,7 @@ export async function exportAll(db: D1Database) {
 					`SELECT id, employee_id, title, status, start_at, end_at, updated_at FROM tasks`,
 				)
 				.all<Record<string, unknown>>(),
+			db.prepare(`SELECT * FROM diary_entries ORDER BY entry_date`).all<Record<string, unknown>>(),
 		]);
 	return {
 		blog_posts: posts.results ?? [],
@@ -1543,5 +1544,6 @@ export async function exportAll(db: D1Database) {
 		app_test_plans: testPlans.results ?? [],
 		app_test_results: testResults.results ?? [],
 		tasks: tasks.results ?? [],
+		diary_entries: diary.results ?? [],
 	};
 }

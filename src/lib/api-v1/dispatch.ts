@@ -23,6 +23,7 @@ import {
 	putBlogPost,
 	reportIngest,
 } from "@/lib/api-v1/blog";
+import { getDiary, listDiary, putDiary } from "@/lib/api-v1/diary";
 import { apiError, apiJson, errorResponse, parsePage, readJson, requestIdFrom } from "@/lib/api-v1/http";
 import {
 	batchUpsertIdeas,
@@ -340,6 +341,22 @@ export async function handleApiV1(request: NextRequest, path: string[]): Promise
 			denied(ROLE_WRITE);
 			return apiJson(
 				await deleteTestResult(db, decodeURIComponent(path[2] ?? "")),
+				200,
+				requestId,
+			);
+		}
+		if (key === "GET diary") {
+			denied(ROLE_READ);
+			return apiJson(await listDiary(db, url), 200, requestId);
+		}
+		if (method === "GET" && path[0] === "diary" && path.length === 2) {
+			denied(ROLE_READ);
+			return apiJson(await getDiary(db, decodeURIComponent(path[1] ?? "")), 200, requestId);
+		}
+		if (method === "PUT" && path[0] === "diary" && path.length === 2) {
+			denied(ROLE_WRITE);
+			return apiJson(
+				await putDiary(db, decodeURIComponent(path[1] ?? ""), await readJson(request), actor),
 				200,
 				requestId,
 			);

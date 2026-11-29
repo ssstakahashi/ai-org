@@ -4,7 +4,7 @@
 
 正本は `migrations/pg/*.sql`（PostgreSQL 14）。初期スキーマは `0001_schema.sql`。旧 `migrations/*.sql`（SQLite、0001〜0041）は履歴で、Ubuntu では適用しない。型の要約は [src/lib/types.ts](../src/lib/types.ts)。ORM / Prisma はない。
 
-テーブル数は 36。日時は TEXT のまま（`app_now()` は UTC の `YYYY-MM-DD HH:MM:SS`。アプリが書く ISO 文字列も同じ列に入る）。ID はアプリ側で `prefix_uuid`。`sort_order` / `is_active` / `ok` は INTEGER の 0/1。外部キーは `DEFERRABLE`。
+テーブル数は 37。日時は TEXT のまま（`app_now()` は UTC の `YYYY-MM-DD HH:MM:SS`。アプリが書く ISO 文字列も同じ列に入る）。ID はアプリ側で `prefix_uuid`。`sort_order` / `is_active` / `ok` は INTEGER の 0/1。外部キーは `DEFERRABLE`。
 
 ## 1. ER図
 
@@ -75,6 +75,15 @@ erDiagram
 
 `automation_runs` から `remote_automations` への宣言 FK はない。`org_rules` は独立。
 
+### 日記
+
+```mermaid
+erDiagram
+  diary_entries
+```
+
+`diary_entries` は他テーブルへの FK を持たない独立テーブル。
+
 ## 2. 主要エンティティ定義
 
 ### 組織・業務
@@ -83,6 +92,7 @@ erDiagram
 - **categories** / **tags** / **task_groups**: 分類マスタ。
 - **tasks**: 業務タスク。`status` は `draft` / `approved` / `scheduled` / `done` / `failed`。期間は `start_at` / `end_at`。
 - **task_tags** / **task_links**: タスクのタグと関連 URL。
+- **diary_entries**: 日記。日本時間の暦日 `entry_date`（`YYYY-MM-DD`、UNIQUE）ごとに 1 件で、同じ日は上書き（upsert）。`body` は Markdown。`source` と `author_name` は最後に書いた側（画面は空、`/api/v1` は API キー名または指定値）。削除はしない。`created_at` と `updated_at` は UTC の TEXT。マイグレーションは `0010_diary_entries.sql`。
 - **pages** / **page_tags**: アプリ内ページ台帳。
 - **org_rules**: 組織ルール。職務権限表の固定 id は `rule-authority-matrix`。
 

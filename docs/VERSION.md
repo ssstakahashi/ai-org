@@ -2,6 +2,12 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.97 (2026-11-29)
+
+- 日記ページ `/diary` を追加。日付ごとに 1 件（同じ日は上書き）の Markdown 日記を保存ボタンで記録し、前日・翌日の移動、月ごとの一覧、本文の検索ができる。ナビは「今日のタスク」の次
+- `/api/v1/diary`（一覧）と `/api/v1/diary/{date}`（取得・upsert）を追加し、`/export` に `diary_entries` を含めた
+- マイグレーション `0010_diary_entries.sql`（`diary_entries` テーブル）
+
 ## 0.0.96 (2026-11-29)
 
 - 今日のタスクを、昨日・今日・明日の3列（中央が今日）で横並びにした。狭い画面では今日を先頭に縦積みする
