@@ -2532,6 +2532,45 @@ button.ghost {
 	color: var(--muted);
 }
 
+.today-day-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+	align-items: start;
+}
+
+.today-day-panel {
+	min-width: 0;
+}
+
+.today-day-panel.is-today {
+	border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+	background: var(--calendar-today-bg);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.today-day-panel.is-today .panel-head h2 {
+	color: var(--accent);
+}
+
+@media (max-width: 960px) {
+	.today-day-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.today-day-panel.is-today {
+		order: 1;
+	}
+
+	.today-day-panel.is-yesterday {
+		order: 2;
+	}
+
+	.today-day-panel.is-tomorrow {
+		order: 3;
+	}
+}
+
 .x-schedule {
 	--status-draft: #475569;
 	--status-approved: #1d4ed8;

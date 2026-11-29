@@ -13,25 +13,43 @@ export default async function TodayTasksPage() {
 		<main className="page">
 			<AppHeader
 				title="今日のタスク"
-				lede={`${selection.todayKey} にかかるタスクと、${selection.throughKey} までに終わるはずで未完了のタスクです。完了にすると業務台帳のステータスが完了になります。`}
+				lede="昨日・今日・明日のタスクです。完了にすると業務台帳のステータスが完了になります。一昨日以前の未了は下にまとめています。"
 			/>
 
-			<section className="panel">
-				<div className="panel-head">
-					<h2>今日（{selection.todayKey}）</h2>
-					<p className="empty">{selection.today.length} 件</p>
-				</div>
-				<TodayTaskList tasks={selection.today} empty="今日にかかるタスクはありません。" />
+			<section className="today-day-grid">
+				<section className="panel today-day-panel is-yesterday">
+					<div className="panel-head">
+						<h2>昨日（{selection.yesterdayKey}）</h2>
+						<p className="empty">{selection.yesterday.length} 件</p>
+					</div>
+					<TodayTaskList tasks={selection.yesterday} empty="昨日にかかるタスクはありません。" />
+				</section>
+
+				<section className="panel today-day-panel is-today">
+					<div className="panel-head">
+						<h2>今日（{selection.todayKey}）</h2>
+						<p className="empty">{selection.today.length} 件</p>
+					</div>
+					<TodayTaskList tasks={selection.today} empty="今日にかかるタスクはありません。" />
+				</section>
+
+				<section className="panel today-day-panel is-tomorrow">
+					<div className="panel-head">
+						<h2>明日（{selection.tomorrowKey}）</h2>
+						<p className="empty">{selection.tomorrow.length} 件</p>
+					</div>
+					<TodayTaskList tasks={selection.tomorrow} empty="明日にかかるタスクはありません。" />
+				</section>
 			</section>
 
 			<section className="panel">
 				<div className="panel-head">
-					<h2>昨日までの未了（{selection.throughKey} まで）</h2>
-					<p className="empty">{selection.unfinishedThroughYesterday.length} 件</p>
+					<h2>一昨日以前の未了（{selection.beforeYesterdayKey} まで）</h2>
+					<p className="empty">{selection.unfinishedBeforeYesterday.length} 件</p>
 				</div>
 				<TodayTaskList
-					tasks={selection.unfinishedThroughYesterday}
-					empty="昨日までに終わるはずで未完了のタスクはありません。"
+					tasks={selection.unfinishedBeforeYesterday}
+					empty="一昨日以前に終わるはずで未完了のタスクはありません。"
 				/>
 			</section>
 		</main>

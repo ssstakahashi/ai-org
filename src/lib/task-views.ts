@@ -115,14 +115,22 @@ export function taskCoversDate(task: TaskWithEmployee, dateKey: string): boolean
 }
 
 export type TodayTaskSelection = {
+	/** 日本時間の昨日 YYYY-MM-DD */
+	yesterdayKey: string;
 	/** 日本時間の今日 YYYY-MM-DD */
 	todayKey: string;
-	/** 未了の区切り。昨日 YYYY-MM-DD */
-	throughKey: string;
+	/** 日本時間の明日 YYYY-MM-DD */
+	tomorrowKey: string;
+	/** 一昨日以前の未了の区切り。一昨日 YYYY-MM-DD */
+	beforeYesterdayKey: string;
+	/** 期間が昨日を含むタスク（下書き以外。完了も含む） */
+	yesterday: TaskWithEmployee[];
 	/** 期間が今日を含むタスク（下書き以外。完了も含む） */
 	today: TaskWithEmployee[];
-	/** 期間の終わりが昨日以前で、完了以外（下書きは除く） */
-	unfinishedThroughYesterday: TaskWithEmployee[];
+	/** 期間が明日を含むタスク（下書き以外。完了も含む） */
+	tomorrow: TaskWithEmployee[];
+	/** 期間の終わりが一昨日以前で、完了以外（下書きは除く） */
+	unfinishedBeforeYesterday: TaskWithEmployee[];
 };
 
 function compareTasksByStart(a: TaskWithEmployee, b: TaskWithEmployee): number {
@@ -141,35 +149,55 @@ function compareTasksByEnd(a: TaskWithEmployee, b: TaskWithEmployee): number {
 
 /**
  * 今日のタスク画面向け。
- * 今日: カレンダーと同じく下書き以外で、期間が今日（日本時間）を含むもの。
- * 昨日までの未了: 期間の終わりが昨日以前で、ステータスが完了以外（下書きは除く）。
- * 今日に含まれるタスクは未了側には出さない。
+ * 昨日・今日・明日: カレンダーと同じく下書き以外で、期間がその日（日本時間）を含むもの。
+ * 一昨日以前の未了: 期間の終わりが一昨日以前で、ステータスが完了以外（下書きは除く）。
+ * 複数日にまたがるタスクは、該当する列すべてに出す。
  */
 export function selectTodayTasks(
 	tasks: TaskWithEmployee[],
 	now = new Date(),
 ): TodayTaskSelection {
 	const todayKey = toDateKey(now);
-	const throughKey = toDateKey(addDays(now, -1));
+	const yesterdayKey = toDateKey(addDays(now, -1));
+	const tomorrowKey = toDateKey(addDays(now, 1));
+	const beforeYesterdayKey = toDateKey(addDays(now, -2));
+	const yesterday: TaskWithEmployee[] = [];
 	const today: TaskWithEmployee[] = [];
-	const unfinishedThroughYesterday: TaskWithEmployee[] = [];
+	const tomorrow: TaskWithEmployee[] = [];
+	const unfinishedBeforeYesterday: TaskWithEmployee[] = [];
 
 	for (const task of tasks) {
 		if (!showsOnScheduleBoard(task)) continue;
 		const period = taskPeriod(task);
 		if (!period) continue;
+		if (period.start <= yesterdayKey && yesterdayKey <= period.end) {
+			yesterday.push(task);
+		}
 		if (period.start <= todayKey && todayKey <= period.end) {
 			today.push(task);
-			continue;
 		}
-		if (task.status !== "done" && period.end <= throughKey) {
-			unfinishedThroughYesterday.push(task);
+		if (period.start <= tomorrowKey && tomorrowKey <= period.end) {
+			tomorrow.push(task);
+		}
+		if (task.status !== "done" && period.end <= beforeYesterdayKey) {
+			unfinishedBeforeYesterday.push(task);
 		}
 	}
 
+	yesterday.sort(compareTasksByStart);
 	today.sort(compareTasksByStart);
-	unfinishedThroughYesterday.sort(compareTasksByEnd);
-	return { todayKey, throughKey, today, unfinishedThroughYesterday };
+	tomorrow.sort(compareTasksByStart);
+	unfinishedBeforeYesterday.sort(compareTasksByEnd);
+	return {
+		yesterdayKey,
+		todayKey,
+		tomorrowKey,
+		beforeYesterdayKey,
+		yesterday,
+		today,
+		tomorrow,
+		unfinishedBeforeYesterday,
+	};
 }
 
 export function taskOverlapsMonth(task: TaskWithEmployee, month: Date): boolean {
