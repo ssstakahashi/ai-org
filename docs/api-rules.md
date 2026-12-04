@@ -34,6 +34,7 @@ OpenAPI / Swagger は無い。リポジトリ上の正本は `docs/api-rules.md`
 | `GET` | `/api/link-preview` | URL の OGP 取得 | セッション |
 | `POST` | `/api/transcribe` | 音声文字起こし（Workers AI REST、≤5MB） | セッション |
 | `GET` | `/api/media/[...key]` | ローカルディスクのメディア配信 | セッション |
+| `GET` | `/api/app-requirement-images/{id}` | 要件の添付画像の配信（画面表示用。パスに拡張子が無いので公開ホストでもログイン必須） | セッション |
 | `POST` | `/api/x-post/analyze-image` | 画像から X 投稿文を提案（Gemini） | セッション |
 | `POST` | `/api/internal/automation-ingest` | 外部アプリから自動化カタログを push | ingest secret |
 | `GET` | `/api/internal/requirements` | 承認済み App 要件を Markdown export | ingest secret |
@@ -65,6 +66,8 @@ OpenAPI / Swagger は無い。リポジトリ上の正本は `docs/api-rules.md`
 | `GET` | `/apps/requirement-tags` | reader 以上 | 要件タグの一覧（`id` と `name` など）。`PUT /apps/requirements` の `tag_ids` に使う |
 | `GET` / `PUT` | `/apps/names`、`/apps/requirements` | reader / writer | アプリ名と要件。要件の `created_at` は記録日時、`completed_at` は完了日時（`done` のとき。状態が `done` になった時刻をサーバが入れる）。`GET` 各要件に `tag_ids` と `comment_count`。`PUT` で任意の `tag_ids`（タグ id またはタグ名の配列）を渡すと紐づけを置換 |
 | `GET` / `POST` | `/apps/requirements/{id}/comments` | reader / writer | 要件コメント。本文 `body` は Markdown。`status=open` または `status=done` で絞り込み可。要件が無いときはレコード `not_found`。`POST` の `author_name`（または `author`）と `source` を省略すると API キー名。任意の `employee_id` |
+| `GET` / `POST` | `/apps/requirements/{id}/images` | reader / writer | 要件の添付画像（1 要件 10 枚まで、1 枚 8MB まで、PNG・JPEG・WebP）。`POST` は `multipart/form-data` の `image`（ファイル）と任意の `caption`。例: `curl -X POST -H "X-API-Key: …" -F image=@shot.png -F caption=一覧の改善案 {{API_V1_BASE}}/apps/requirements/{id}/images`。11 枚目は 409 `image_limit`、形式違いは 400 `unsupported_media_type`、8MB 超は 413。`GET` は `images`（`id`・`caption`・`file_name`・`content_type`・`size_bytes`・`source`・`file_path`）と `total`・`max`。要件が無いときは `not_found` |
+| `GET` / `DELETE` | `/apps/requirements/{id}/images/{imageId}`（`DELETE`）、`/apps/requirements/{id}/images/{imageId}/file`（`GET`） | reader / writer | `DELETE` は画像の行とファイルを消す。`GET …/file` は画像本体（`Content-Type` 付き）を返す。別要件の画像は `not_found` |
 | `PATCH` | `/apps/requirements/{id}/comments/{commentId}` | writer | `status` を `open` または `done` にする。コメントが無い、または別要件のときは `not_found` |
 | `GET` / `PUT` | `/apps/test-plans` | reader / writer | App ごとのテスト計画（1 App 1 件。`PUT` は `app_name_id` と `body`。配列は `plans`） |
 | `GET` / `PUT` / `DELETE` | `/apps/test-results`、`/apps/test-results/{id}` | reader / writer | テスト結果の一覧・登録・更新・削除。`outcome` は `pass` / `fail` / `partial` / `blocked` / `skipped` / `info`。一覧は `app_name_id`・`requirement_id`・`limit`・`cursor`・`updated_since`（`recorded_at` 基準）。`requirement_id` を付けるのは、対象要件の status が `done` のとき |

@@ -57,6 +57,7 @@ erDiagram
   tags ||--o{ app_requirement_tags : tagged
   app_requirements ||--o{ app_requirement_comments : has
   employees ||--o{ app_requirement_comments : authors
+  app_requirements ||--o{ app_requirement_images : has
   app_names ||--o| app_test_plans : plans
   app_names ||--o{ app_test_results : tests
   app_crons
@@ -120,6 +121,7 @@ erDiagram
 - **app_crons**: Cron 登録（論理的に App 関連、FK なし）。
 - **app_requirements**: App 名に紐づく要件。`status` は `draft` / `approved` / `in_progress` / `done` / `cancelled`。`created_at` は記録日時。`completed_at` は `done` になった時刻（それ以外は NULL。再度 `done` にしたときは、すでに `done` なら時刻を維持する）。時刻は UTC の TEXT。
 - **app_requirement_tags**: 要件とタグマスタ（`tags`。タスク・ページと共通）の中間。1 要件に複数タグ。
+- **app_requirement_images**: 要件への添付画像（マイグレーション `0011`）。1 要件に最大 10 枚（アプリ側で守る。件数確認と登録は 1 文）。`image_key` は `MEDIA_ROOT` 内のキー（`app-requirements/<uuid>`、拡張子なし）、`content_type` は先頭バイトで判定した `image/png` / `image/jpeg` / `image/webp`、1 枚 8MB まで。`caption`（200 字まで）、`source`（画面 / API キー名）、`sort_order`。要件を削除すると行は `ON DELETE CASCADE` で消え、ファイルはアプリが消す。
 - **app_requirement_comments**: 要件へのコメント。1 要件に複数。本文 `body` は Markdown。`author_name` は本文の作成者（任意で `employee_id`）。`source` は投入元。`status` は `open`（未対応）/ `done`（対応済）。`created_at` と `updated_at` は UTC の TEXT。要件を削除するとコメントも消える（`ON DELETE CASCADE`）。従業員を削除したときは `employee_id` だけ外れる。
 - **app_test_plans**: App ごとのテスト計画（1 App 1 行、`body` は Markdown 想定の自由記述）。
 - **app_test_results**: テスト結果の時系列記録。`outcome` は `pass` / `fail` / `partial` / `blocked` / `skipped` / `info`。`recorded_at` で並べる。`requirement_id` は任意で、完了（`done`）と判定された要件に紐づける。要件を削除しても結果は残り、紐づけだけ外れる。

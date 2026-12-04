@@ -22,6 +22,7 @@ import {
 } from "@/app/actions";
 import { masterTintStyle } from "@/lib/colors";
 import { formatInAppTz } from "@/lib/timezone";
+import { AppRequirementImages } from "@/components/AppRequirementImages";
 import { AppRequirementStatusButtons } from "@/components/AppRequirementStatusButtons";
 import { AppRequirementStatusField } from "@/components/AppRequirementStatusField";
 import {
@@ -50,6 +51,7 @@ import {
 	type AppName,
 	type AppRequirementStatus,
 	type AppRequirementComment,
+	type AppRequirementImage,
 	type AppRequirementWithApp,
 	type AppTestResultWithApp,
 	type Employee,
@@ -197,6 +199,7 @@ type Props = {
 	appNames: AppName[];
 	requirements: AppRequirementWithApp[];
 	comments: AppRequirementComment[];
+	images: AppRequirementImage[];
 	employees: Employee[];
 	testResults: AppTestResultWithApp[];
 	tags: Tag[];
@@ -207,6 +210,7 @@ export function AppRequirementsManager({
 	appNames,
 	requirements,
 	comments,
+	images,
 	employees,
 	testResults,
 	tags,
@@ -296,6 +300,16 @@ export function AppRequirementsManager({
 		}
 		return grouped;
 	}, [comments]);
+
+	const imagesByRequirementId = useMemo(() => {
+		const grouped = new Map<string, AppRequirementImage[]>();
+		for (const image of images) {
+			const list = grouped.get(image.requirement_id) ?? [];
+			list.push(image);
+			grouped.set(image.requirement_id, list);
+		}
+		return grouped;
+	}, [images]);
 
 	const canReorderApps = appListSort === "manual" && !reorderingApps;
 	// 状態で絞り込み中は一部の要件しか見えないため、並び替えの保存は行わない
@@ -1214,6 +1228,16 @@ export function AppRequirementsManager({
 													>
 														{copyLabel(item.id)}
 													</button>
+													{(imagesByRequirementId.get(item.id)?.length ?? 0) > 0 ? (
+														<button
+															type="button"
+															className="requirement-comment-open"
+															aria-label={`${item.title} の画像を詳細で見る`}
+															onClick={() => openDetailDialog(item)}
+														>
+															画像 {imagesByRequirementId.get(item.id)?.length ?? 0}
+														</button>
+													) : null}
 													<p className="requirement-item-times">
 														<time dateTime={item.created_at}>
 															記録 {formatRequirementTime(item.created_at)}
@@ -1387,6 +1411,10 @@ export function AppRequirementsManager({
 								) : (
 									<p className="notes">本文はありません</p>
 								)}
+								<AppRequirementImages
+									requirementId={detailing.id}
+									images={imagesByRequirementId.get(detailing.id) ?? []}
+								/>
 								<RequirementDetailTestResults
 									requirement={detailing}
 									results={testResultsByRequirementId.get(detailing.id) ?? []}

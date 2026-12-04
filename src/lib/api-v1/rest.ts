@@ -25,6 +25,7 @@ import {
 	type AppTestResultOutcome,
 } from "@/lib/types";
 import { getUploadFile, putXPostImage } from "@/lib/media-upload";
+import { countRequirementImages } from "@/lib/app-requirement-images";
 
 const ACCOUNT_TO_DESTINATION: Record<string, XPostDestination> = {
 	"@studio_foods": "studiofoods_official",
@@ -882,12 +883,15 @@ export async function listRequirements(db: D1Database) {
 		commentCounts.set(row.requirement_id, Number(row.comment_count) || 0);
 	}
 
+	const imageCounts = await countRequirementImages(db);
+
 	const requirements = rows.map((row) => {
 		const id = asText(row.id);
 		return {
 			...row,
 			tag_ids: byRequirement.get(id) ?? [],
 			comment_count: commentCounts.get(id) ?? 0,
+			image_count: imageCounts.get(id) ?? 0,
 		};
 	});
 

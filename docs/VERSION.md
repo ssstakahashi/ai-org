@@ -2,6 +2,12 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.98 (2026-12-05)
+
+- 要件定義に画像を最大 10 枚（1 枚 8MB まで、PNG・JPEG・WebP）添付できるようにした。詳細ダイアログにサムネイル・拡大表示・キャプション・削除、一覧カードに枚数を表示。画像はサーバーのディスクに保存し、閲覧はログイン必須（`/api/app-requirement-images/{id}`）
+- `/api/v1/apps/requirements/{id}/images`（一覧・アップロード）、`…/images/{imageId}`（削除）、`…/images/{imageId}/file`（画像本体）を追加。`GET apps/requirements` に `image_count` を追加
+- マイグレーション `0011_app_requirement_images.sql`（`app_requirement_images` テーブル）
+
 ## 0.0.97 (2026-11-29)
 
 - 日記ページ `/diary` を追加。日付ごとに 1 件（同じ日は上書き）の Markdown 日記を保存ボタンで記録し、前日・翌日の移動、月ごとの一覧、本文の検索ができる。ナビは「今日のタスク」の次

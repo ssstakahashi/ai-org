@@ -262,6 +262,25 @@ export const APP_REQUIREMENT_STATUS_OPTIONS = [
 	"cancelled",
 ] as const satisfies readonly AppRequirementStatus[];
 
+/** 要件の添付画像の上限と形式（画面とサーバーで共通） */
+export const MAX_REQUIREMENT_IMAGES = 10;
+export const MAX_REQUIREMENT_IMAGE_BYTES = 8 * 1024 * 1024;
+export const REQUIREMENT_IMAGE_ACCEPT = "image/png,image/jpeg,image/webp";
+
+/** App 要件への添付画像（1要件に最大 10 枚）。url は要約表示用のログイン必須パス */
+export type AppRequirementImage = {
+	id: string;
+	requirement_id: string;
+	file_name: string;
+	content_type: string;
+	size_bytes: number;
+	caption: string;
+	source: string;
+	sort_order: number;
+	created_at: string;
+	url: string;
+};
+
 /** App 要件へのコメント（1要件に複数可。本文は Markdown） */
 export type AppRequirementCommentStatus = "open" | "done";
 

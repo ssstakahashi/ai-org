@@ -1,6 +1,7 @@
 import {
 	listAppNames,
 	listAppRequirementComments,
+	listAppRequirementImages,
 	listAppRequirements,
 	listApps,
 	listAppTestResults,
@@ -24,7 +25,16 @@ function pickAppEntryForName(
 }
 
 export default async function AppRequirementsPage() {
-	const [appNames, requirements, apps, testResults, tags, comments, employees] =
+	const [
+		appNames,
+		requirements,
+		apps,
+		testResults,
+		tags,
+		comments,
+		employees,
+		images,
+	] =
 		await Promise.all([
 			listAppNames(),
 			listAppRequirements(),
@@ -33,6 +43,7 @@ export default async function AppRequirementsPage() {
 			listTags(),
 			listAppRequirementComments(),
 			listEmployees(),
+			listAppRequirementImages(),
 		]);
 
 	const appEntryByAppNameId: Record<string, AppEntry> = {};
@@ -48,6 +59,7 @@ export default async function AppRequirementsPage() {
 			appNames={appNames}
 			requirements={requirements}
 			comments={comments}
+			images={images}
 			employees={employees}
 			testResults={testResults}
 			tags={tags}

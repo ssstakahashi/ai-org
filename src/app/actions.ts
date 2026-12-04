@@ -4,6 +4,14 @@ import { revalidatePath } from "next/cache";
 import { runInBackground } from "@/lib/app-env";
 import { getBoundEnv, getDb, getMediaBucket, newId, queryInChunks } from "@/lib/db";
 import { copyTaskImage, getUploadFile, getUploadFiles, putBlogPostImage, putTaskImage, putXPostImage } from "@/lib/media-upload";
+import {
+	addRequirementImage,
+	deleteRequirementImage,
+	deleteRequirementImageFiles,
+	listRequirementImageKeys,
+	listRequirementImages,
+} from "@/lib/app-requirement-images";
+import { BlogRuleError } from "@/lib/blog-post-rules";
 import { LOCAL_SOURCE, recordAutomationRun } from "@/lib/automation-ingest";
 import { pullSparkAutomationsFromSheet } from "@/lib/spark-sheet-sync";
 import { publishDueXPosts, publishXPostNow, type PublishResult } from "@/lib/publish-x-posts";
@@ -47,6 +55,7 @@ import {
 	type AppRequirement,
 	APP_REQUIREMENT_STATUS_OPTIONS,
 	type AppRequirementStatus,
+	type AppRequirementImage,
 	type AppRequirementWithApp,
 	type AppRequirementComment,
 	APP_TEST_RESULT_OUTCOME_OPTIONS,
@@ -664,8 +673,61 @@ export async function deleteAppRequirement(formData: FormData) {
 	const id = formText(formData, "id");
 	if (!id) return;
 
+	const imageKeys = await listRequirementImageKeys(db, id);
 	await db.prepare("DELETE FROM app_requirements WHERE id = ?").bind(id).run();
+	await deleteRequirementImageFiles(imageKeys);
 	revalidateAppsPage();
+}
+
+export async function listAppRequirementImages(): Promise<AppRequirementImage[]> {
+	const db = await getDb();
+	return listRequirementImages(db);
+}
+
+export type AppRequirementImageResult = { ok: true } | { ok: false; error: string };
+
+function requirementImageErrorMessage(error: unknown, fallback: string): string {
+	if (error instanceof BlogRuleError) return error.message;
+	console.error(fallback, error);
+	return fallback;
+}
+
+export async function uploadAppRequirementImage(
+	formData: FormData,
+): Promise<AppRequirementImageResult> {
+	const requirementId = formText(formData, "requirement_id");
+	const file = getUploadFile(formData, "image");
+	if (!file) {
+		return { ok: false, error: "画像を選んでください" };
+	}
+	try {
+		const db = await getDb();
+		await addRequirementImage(db, {
+			requirementId,
+			file,
+			caption: String(formData.get("caption") ?? ""),
+			source: "画面",
+		});
+		revalidatePath("/apps/requirements");
+		return { ok: true };
+	} catch (error) {
+		return { ok: false, error: requirementImageErrorMessage(error, "画像を保存できませんでした") };
+	}
+}
+
+export async function deleteAppRequirementImage(
+	formData: FormData,
+): Promise<AppRequirementImageResult> {
+	const requirementId = formText(formData, "requirement_id");
+	const imageId = formText(formData, "image_id");
+	try {
+		const db = await getDb();
+		await deleteRequirementImage(db, requirementId, imageId);
+		revalidatePath("/apps/requirements");
+		return { ok: true };
+	} catch (error) {
+		return { ok: false, error: requirementImageErrorMessage(error, "画像を削除できませんでした") };
+	}
 }
 
 export async function listAppRequirementComments(

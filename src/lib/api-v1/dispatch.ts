@@ -24,6 +24,12 @@ import {
 	reportIngest,
 } from "@/lib/api-v1/blog";
 import { getDiary, listDiary, putDiary } from "@/lib/api-v1/diary";
+import {
+	deleteImageForRequirement,
+	listImagesForRequirement,
+	readImageFileForRequirement,
+	uploadImageForRequirement,
+} from "@/lib/api-v1/requirement-images";
 import { apiError, apiJson, errorResponse, parsePage, readJson, requestIdFrom } from "@/lib/api-v1/http";
 import {
 	batchUpsertIdeas,
@@ -316,6 +322,44 @@ export async function handleApiV1(request: NextRequest, path: string[]): Promise
 				200,
 				requestId,
 			);
+		}
+		if (
+			path[0] === "apps" &&
+			path[1] === "requirements" &&
+			path[3] === "images" &&
+			path[2]
+		) {
+			const requirementId = decodeURIComponent(path[2]);
+			if (method === "GET" && path.length === 4) {
+				denied(ROLE_READ);
+				return apiJson(await listImagesForRequirement(db, requirementId), 200, requestId);
+			}
+			if (method === "POST" && path.length === 4) {
+				denied(ROLE_WRITE);
+				const formData = await request.formData();
+				return apiJson(
+					await uploadImageForRequirement(db, requirementId, formData, actor),
+					201,
+					requestId,
+				);
+			}
+			if (method === "DELETE" && path.length === 5) {
+				denied(ROLE_WRITE);
+				return apiJson(
+					await deleteImageForRequirement(db, requirementId, decodeURIComponent(path[4] ?? "")),
+					200,
+					requestId,
+				);
+			}
+			if (method === "GET" && path.length === 6 && path[5] === "file") {
+				denied(ROLE_READ);
+				return readImageFileForRequirement(
+					db,
+					requirementId,
+					decodeURIComponent(path[4] ?? ""),
+					requestId,
+				);
+			}
 		}
 		if (key === "GET apps/test-plans") {
 			denied(ROLE_READ);

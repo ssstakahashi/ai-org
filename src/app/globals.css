@@ -1594,6 +1594,111 @@ a.logout-button:hover {
 	cursor: pointer;
 }
 
+.requirement-images {
+	display: grid;
+	gap: 0.5rem;
+	margin-top: 1rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--line);
+}
+
+.requirement-images h4 {
+	margin: 0;
+	font-size: 0.9rem;
+}
+
+.requirement-image-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.requirement-image-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-width: 0;
+}
+
+.requirement-image-thumb {
+	display: block;
+	width: 100%;
+	aspect-ratio: 4 / 3;
+	padding: 0;
+	border: 1px solid var(--line);
+	border-radius: 6px;
+	background: #fff;
+	overflow: hidden;
+	cursor: zoom-in;
+}
+
+.requirement-image-thumb img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.requirement-image-caption {
+	margin: 0;
+	font-size: 0.75rem;
+	line-height: 1.35;
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
+.requirement-image-delete {
+	align-self: flex-start;
+	padding: 0.15rem 0.55rem;
+	font-size: 0.75rem;
+}
+
+.requirement-image-upload {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.requirement-image-upload label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	font-size: 0.8rem;
+}
+
+.requirement-image-lightbox {
+	max-width: min(96vw, 1200px);
+	max-height: 96vh;
+	padding: 0.75rem;
+	border: 0;
+	border-radius: 8px;
+}
+
+.requirement-image-lightbox-body {
+	display: grid;
+	gap: 0.5rem;
+	justify-items: center;
+}
+
+.requirement-image-lightbox-body img {
+	max-width: 100%;
+	max-height: 78vh;
+	object-fit: contain;
+}
+
+.requirement-image-lightbox-body p {
+	margin: 0;
+}
+
+.requirement-image-lightbox-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+
 .requirement-detail-tests {
 	display: grid;
 	gap: 0.5rem;
