@@ -353,7 +353,7 @@ export async function handleApiV1(request: NextRequest, path: string[]): Promise
 			}
 			if (method === "GET" && path.length === 6 && path[5] === "file") {
 				denied(ROLE_READ);
-				return readImageFileForRequirement(
+				return await readImageFileForRequirement(
 					db,
 					requirementId,
 					decodeURIComponent(path[4] ?? ""),
