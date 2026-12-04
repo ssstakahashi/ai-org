@@ -7,6 +7,7 @@
 - 要件定義に画像を最大 10 枚（1 枚 8MB まで、PNG・JPEG・WebP）添付できるようにした。詳細ダイアログにサムネイル・拡大表示・キャプション・削除、一覧カードに枚数を表示。画像はサーバーのディスクに保存し、閲覧はログイン必須（`/api/app-requirement-images/{id}`）
 - `/api/v1/apps/requirements/{id}/images`（一覧・アップロード）、`…/images/{imageId}`（削除）、`…/images/{imageId}/file`（画像本体）を追加。`GET apps/requirements` に `image_count` を追加
 - マイグレーション `0011_app_requirement_images.sql`（`app_requirement_images` テーブル）
+- 同時アップロードでも 10 枚を超えないよう要件単位でロックし、画像本体取得 API の 404 が 500 になる問題を直した
 
 ## 0.0.97 (2026-11-29)
 

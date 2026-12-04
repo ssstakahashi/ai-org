@@ -162,32 +162,38 @@ export async function addRequirementImage(
 
 	let inserted = 0;
 	try {
-		// 件数の確認と登録を 1 文で行い、同時アップロードでも 10 枚を超えないようにする
-		const result = await db
-			.prepare(
-				`INSERT INTO app_requirement_images
-				   (id, requirement_id, image_key, file_name, content_type, size_bytes,
-				    caption, source, sort_order)
-				 SELECT ?, r.id, ?, ?, ?, CAST(? AS INTEGER), ?, ?,
-				        (SELECT COALESCE(MAX(i.sort_order), 0) + 10
-				         FROM app_requirement_images i WHERE i.requirement_id = r.id)
-				 FROM app_requirements r
-				 WHERE r.id = ?
-				   AND (SELECT COUNT(*) FROM app_requirement_images c
-				        WHERE c.requirement_id = r.id) < ${MAX_REQUIREMENT_IMAGES}`,
-			)
-			.bind(
-				id,
-				imageKey,
-				safeFileName(file.name || ""),
-				contentType,
-				bytes.byteLength,
-				(input.caption ?? "").trim().slice(0, MAX_CAPTION_LENGTH),
-				(input.source ?? "").trim(),
-				requirementId,
-			)
-			.run();
-		inserted = result.meta?.changes ?? 0;
+		// 同じ要件への同時アップロードを要件単位のロックで直列化し、10 枚を超えないようにする。
+		// ロック取得後に別の文として件数確認つきで登録する（同じトランザクション内なので、
+		// ロック待ちの間に他が登録した行も数えられる）
+		const [, result] = await db.batch([
+			db
+				.prepare("SELECT pg_advisory_xact_lock(hashtext(?))")
+				.bind(`app_requirement_images:${requirementId}`),
+			db
+				.prepare(
+					`INSERT INTO app_requirement_images
+					   (id, requirement_id, image_key, file_name, content_type, size_bytes,
+					    caption, source, sort_order)
+					 SELECT ?, r.id, ?, ?, ?, CAST(? AS INTEGER), ?, ?,
+					        (SELECT COALESCE(MAX(i.sort_order), 0) + 10
+					         FROM app_requirement_images i WHERE i.requirement_id = r.id)
+					 FROM app_requirements r
+					 WHERE r.id = ?
+					   AND (SELECT COUNT(*) FROM app_requirement_images c
+					        WHERE c.requirement_id = r.id) < ${MAX_REQUIREMENT_IMAGES}`,
+				)
+				.bind(
+					id,
+					imageKey,
+					safeFileName(file.name || ""),
+					contentType,
+					bytes.byteLength,
+					(input.caption ?? "").trim().slice(0, MAX_CAPTION_LENGTH),
+					(input.source ?? "").trim(),
+					requirementId,
+				),
+		]);
+		inserted = result?.meta?.changes ?? 0;
 	} catch (error) {
 		await media.delete(imageKey).catch(() => undefined);
 		throw error;
