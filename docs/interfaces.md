@@ -103,7 +103,7 @@ HTTP API（Route Handler・`/api/v1`）の正本は [api-rules.md](./api-rules.m
 | X posts | list / create / update / status / delete / Sheets 同期 / 予約分投稿 / 即時投稿 / コメント一覧・対応状況 |
 | Google Tasks | 今すぐ同期 / 最終実行の取得 / OAuth 完了（全リスト取得、新規はリスト ai-org） |
 | Spark | シートから再取得 |
-| App names / groups / types / apps / crons / requirements | list / create / update / reorder / delete。要件コメントは list / create / 対応状況の更新。ボットは `/api/v1` の `apps/requirements/{id}/comments` |
+| App names / groups / types / apps / crons / requirements | list / create / update / reorder / delete。要件コメントは list / create / 対応状況の更新。ボットは `/api/v1` の `apps/requirements/{id}/comments`。要件の添付画像は upload / delete（画面）、ボットは `apps/requirements/{id}/images`（一覧・アップロード・削除・`…/file`） |
 | App test plans / test results | 画面: list / save plan / create / update / update outcome / delete。ボット: `/api/v1` の `apps/test-plans`・`apps/test-results` |
 | Blog | list / create / update / status / delete / コメント一覧・対応状況 / 投稿先シート同期 |
 | ネタ | list / CSV アップロード / 転用先（ブログ・X の媒体）の付与と解除 / タグの付与・解除・新規追加 |

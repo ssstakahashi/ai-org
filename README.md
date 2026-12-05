@@ -225,6 +225,30 @@ curl -sS -X PATCH \
 
 `author_name`（または `author`）と `source` を省略すると API キー名になります。任意で `employee_id`。要件が無いときは `404` `not_found` です。
 
+## App 要件の添付画像
+
+要件ごとに画像（スクショなど）を最大 10 枚まで添付できます。1 枚 8MB まで、PNG・JPEG・WebP。画面は `/apps/requirements` の要件詳細（サムネイル、拡大、キャプション、削除）。画像はサーバーの `MEDIA_ROOT` に保存し、画面での閲覧はログイン必須（`/api/app-requirement-images/{id}`）です。
+
+`GET` は reader 以上、`POST` と `DELETE` は writer 以上。`GET /api/v1/apps/requirements` の各要件には `image_count` が付きます。
+
+```bash
+curl -sS -X POST \
+  -H "X-API-Key: $API_KEY" \
+  -F "image=@screenshot.png" -F "caption=一覧画面の改善案" \
+  "https://<ai-org-host>/api/v1/apps/requirements/req_.../images"
+
+curl -sS -H "X-API-Key: $API_KEY" \
+  "https://<ai-org-host>/api/v1/apps/requirements/req_.../images"
+
+curl -sS -H "X-API-Key: $API_KEY" -o screenshot.png \
+  "https://<ai-org-host>/api/v1/apps/requirements/req_.../images/reqimg_.../file"
+
+curl -sS -X DELETE -H "X-API-Key: $API_KEY" \
+  "https://<ai-org-host>/api/v1/apps/requirements/req_.../images/reqimg_..."
+```
+
+エラーは `400` `validation`（`image` が無い）、`400` `unsupported_media_type`、`404` `not_found`、`409` `image_limit`（11 枚目）、`413` `payload_too_large`（8MB 超）です。詳細は `docs/api-rules.md`。
+
 ## X 自動投稿
 
 予約ステータスかつ `scheduled_at` を過ぎた `x_posts` を、毎分の Cron で投稿します。

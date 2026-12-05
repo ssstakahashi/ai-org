@@ -56,6 +56,7 @@ flowchart LR
 - 失敗、認証エラー、0 件取り込み、照合の差は `ops_alerts` に残り、`/board` に出る。任意で `ALERT_WEBHOOK_URL`。
 - ロールは `reader` / `reviewer` / `writer` / `publisher` / `admin`。reviewer はコメントと判定のみ。writer は draft の本文。publisher は状態と業務台帳。admin は全操作。
 - App 要件コメントは `app_requirement_comments`。`GET /apps/requirements/{id}/comments` は reader 以上、`POST` と同じパスおよび `PATCH /apps/requirements/{id}/comments/{commentId}` は writer（と admin）。`status` は DB も API も `open` / `done`。要件が無いときは `not_found`。
+- App 要件の添付画像は `app_requirement_images`（1 要件 10 枚まで）。`GET /apps/requirements/{id}/images` と `…/images/{imageId}/file` は reader 以上、`POST /apps/requirements/{id}/images` と `DELETE …/images/{imageId}` は writer（と admin）。画像本体は `MEDIA_ROOT`、画面での配信は `/api/app-requirement-images/{id}`（セッション必須）。
 
 ## 3. 設計方針・コーディング規約
 

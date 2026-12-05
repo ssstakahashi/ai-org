@@ -64,10 +64,11 @@ OpenAPI / Swagger は無い。リポジトリ上の正本は `docs/api-rules.md`
 | `GET` / `PUT` | `/board/links` | reader / writer | 既存リンクを残して追加。VERSION を返す |
 | `GET` / `PUT` | `/employees` | reader / admin | 名簿。ID 維持 |
 | `GET` | `/apps/requirement-tags` | reader 以上 | 要件タグの一覧（`id` と `name` など）。`PUT /apps/requirements` の `tag_ids` に使う |
-| `GET` / `PUT` | `/apps/names`、`/apps/requirements` | reader / writer | アプリ名と要件。要件の `created_at` は記録日時、`completed_at` は完了日時（`done` のとき。状態が `done` になった時刻をサーバが入れる）。`GET` 各要件に `tag_ids` と `comment_count`。`PUT` で任意の `tag_ids`（タグ id またはタグ名の配列）を渡すと紐づけを置換 |
+| `GET` / `PUT` | `/apps/names`、`/apps/requirements` | reader / writer | アプリ名と要件。要件の `created_at` は記録日時、`completed_at` は完了日時（`done` のとき。状態が `done` になった時刻をサーバが入れる）。`GET` 各要件に `tag_ids`・`comment_count`・`image_count`（添付画像の枚数）。`PUT` で任意の `tag_ids`（タグ id またはタグ名の配列）を渡すと紐づけを置換 |
 | `GET` / `POST` | `/apps/requirements/{id}/comments` | reader / writer | 要件コメント。本文 `body` は Markdown。`status=open` または `status=done` で絞り込み可。要件が無いときはレコード `not_found`。`POST` の `author_name`（または `author`）と `source` を省略すると API キー名。任意の `employee_id` |
-| `GET` / `POST` | `/apps/requirements/{id}/images` | reader / writer | 要件の添付画像（1 要件 10 枚まで、1 枚 8MB まで、PNG・JPEG・WebP）。`POST` は `multipart/form-data` の `image`（ファイル）と任意の `caption`。例: `curl -X POST -H "X-API-Key: …" -F image=@shot.png -F caption=一覧の改善案 {{API_V1_BASE}}/apps/requirements/{id}/images`。11 枚目は 409 `image_limit`、形式違いは 400 `unsupported_media_type`、8MB 超は 413。`GET` は `images`（`id`・`caption`・`file_name`・`content_type`・`size_bytes`・`source`・`file_path`）と `total`・`max`。要件が無いときは `not_found` |
-| `GET` / `DELETE` | `/apps/requirements/{id}/images/{imageId}`（`DELETE`）、`/apps/requirements/{id}/images/{imageId}/file`（`GET`） | reader / writer | `DELETE` は画像の行とファイルを消す。`GET …/file` は画像本体（`Content-Type` 付き）を返す。別要件の画像は `not_found` |
+| `GET` / `POST` | `/apps/requirements/{id}/images` | reader / writer | 要件の添付画像（1 要件 10 枚まで、1 枚 8MB まで、PNG・JPEG・WebP。形式は先頭バイトで判定し、WebP 化はしない）。`POST` は `multipart/form-data` の `image`（ファイル、必須）と任意の `caption`（200 字まで）。`source` は API キー名が入る。`201` で `{"image":{…}}`。`GET` は `{"images":[…],"total":n,"max":10,"max_bytes":8388608}`（登録順）。画像の項目は `id`・`requirement_id`・`file_name`・`content_type`・`size_bytes`・`caption`・`source`・`created_at`・`file_path`。要件が無いときは `404` `not_found` |
+| `DELETE` | `/apps/requirements/{id}/images/{imageId}` | writer | 画像 1 枚を削除（DB の行とファイル）。`{"deleted":true,"id":"…"}`。画像が無い、または別の要件の画像のときは `404` `not_found` |
+| `GET` | `/apps/requirements/{id}/images/{imageId}/file` | reader 以上 | 画像本体（`Content-Type` は `image/png`・`image/jpeg`・`image/webp`）。`file_path` は `/api/v1` からの相対パス。画像が無い、または別の要件の画像のときは `404` `not_found` |
 | `PATCH` | `/apps/requirements/{id}/comments/{commentId}` | writer | `status` を `open` または `done` にする。コメントが無い、または別要件のときは `not_found` |
 | `GET` / `PUT` | `/apps/test-plans` | reader / writer | App ごとのテスト計画（1 App 1 件。`PUT` は `app_name_id` と `body`。配列は `plans`） |
 | `GET` / `PUT` / `DELETE` | `/apps/test-results`、`/apps/test-results/{id}` | reader / writer | テスト結果の一覧・登録・更新・削除。`outcome` は `pass` / `fail` / `partial` / `blocked` / `skipped` / `info`。一覧は `app_name_id`・`requirement_id`・`limit`・`cursor`・`updated_since`（`recorded_at` 基準）。`requirement_id` を付けるのは、対象要件の status が `done` のとき |
@@ -138,6 +139,50 @@ curl -sS -X PATCH {{API_V1_BASE}}/apps/requirements/req_abc/comments/reqc_abc \
 ```
 
 要件が無いときは `404` `{"error":{"code":"not_found","message":"要件が見つかりません","detail":{}}}`。
+
+### 要件の添付画像の例
+
+UI の提案には、その画面のスクショを要件に添付する。1 要件 10 枚まで、1 枚 8MB まで、PNG・JPEG・WebP。
+
+```bash
+# アップロード（writer）。image は必須、caption は任意
+curl -sS -X POST {{API_V1_BASE}}/apps/requirements/req_abc/images \
+  -H "X-API-Key: YOUR_WRITER_KEY" \
+  -F "image=@screenshot.png" \
+  -F "caption=一覧画面の改善案"
+
+# 201 {"image":{"id":"reqimg_...","requirement_id":"req_abc","file_name":"screenshot.png","content_type":"image/png","size_bytes":123456,"caption":"一覧画面の改善案","source":"cursor","created_at":"2026-12-05 08:00:00","file_path":"/apps/requirements/req_abc/images/reqimg_.../file"}}
+
+# 一覧（reader 以上）
+curl -sS -H "X-API-Key: YOUR_READER_KEY" \
+  {{API_V1_BASE}}/apps/requirements/req_abc/images
+
+# 200 {"images":[{"id":"reqimg_...","...":"..."}],"total":1,"max":10,"max_bytes":8388608}
+
+# 画像本体の取得（reader 以上）。file_path を {{API_V1_BASE}} の後ろにつなぐ
+curl -sS -H "X-API-Key: YOUR_READER_KEY" -o screenshot.png \
+  {{API_V1_BASE}}/apps/requirements/req_abc/images/reqimg_abc/file
+
+# 削除（writer）
+curl -sS -X DELETE -H "X-API-Key: YOUR_WRITER_KEY" \
+  {{API_V1_BASE}}/apps/requirements/req_abc/images/reqimg_abc
+
+# 200 {"deleted":true,"id":"reqimg_abc"}
+```
+
+エラーは共通形式 `{"error":{"code","message","detail"}}`。
+
+| HTTP | `code` | 条件 |
+|---|---|---|
+| 400 | `validation` | `image` フィールド（ファイル）が無い、または空 |
+| 400 | `unsupported_media_type` | PNG・JPEG・WebP ではない（拡張子や `Content-Type` ではなくファイルの中身で判定） |
+| 401 | `unauthorized` | `X-API-Key` が無い、または不正 |
+| 403 | `forbidden` | `reader` などで `POST` / `DELETE` した |
+| 404 | `not_found` | 要件が無い、画像が無い、画像が別の要件のもの |
+| 409 | `image_limit` | その要件に既に 10 枚ある（11 枚目） |
+| 413 | `payload_too_large` | 1 枚が 8MB を超える |
+
+画面で見るときの URL は `/api/app-requirement-images/{imageId}`（ブラウザのログイン Cookie が必要。API キーでは開けない）。ボットが中身を読むときは上の `…/images/{imageId}/file` を使う。要件を削除すると画像も消える。
 
 ### 日記の例
 
