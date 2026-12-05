@@ -63,8 +63,8 @@ OpenAPI / Swagger は無い。リポジトリ上の正本は `docs/api-rules.md`
 | `POST` | `/images` | writer | 画像アップロード。multipart/form-data で `image` フィールド。PNG/JPEG/WebP（8MB 以内）を WebP 化して保存し `{"image_key"}` を返す。x-posts の `PUT` で `image_key` に指定 |
 | `GET` / `PUT` | `/board/links` | reader / writer | 既存リンクを残して追加。VERSION を返す |
 | `GET` / `PUT` | `/employees` | reader / admin | 名簿。ID 維持 |
-| `GET` | `/apps/requirement-tags` | reader 以上 | 要件タグの一覧（`id` と `name` など）。`PUT /apps/requirements` の `tag_ids` に使う |
-| `GET` / `PUT` | `/apps/names`、`/apps/requirements` | reader / writer | アプリ名と要件。要件の `created_at` は記録日時、`completed_at` は完了日時（`done` のとき。状態が `done` になった時刻をサーバが入れる）。`GET` 各要件に `tag_ids`・`comment_count`・`image_count`（添付画像の枚数）。`PUT` で任意の `tag_ids`（タグ id またはタグ名の配列）を渡すと紐づけを置換 |
+| `GET` | `/apps/requirement-tags` | reader 以上 | 要件タグの一覧（`id` と `name` など）。`PUT /apps/requirements` の `tag_ids` に使う。「重要」「緊急」は優先度のタグ |
+| `GET` / `PUT` | `/apps/names`、`/apps/requirements` | reader / writer | アプリ名と要件。要件の `created_at` は記録日時、`completed_at` は完了日時（`done` のとき。状態が `done` になった時刻をサーバが入れる）。`GET` 各要件に `tag_ids`・`comment_count`・`image_count`（添付画像の枚数）。`PUT` で任意の `tag_ids`（タグ id またはタグ名の配列）を渡すと紐づけを置換。優先度は専用の項目を持たず、タグ「重要」「緊急」で表す（`tag_ids: ["緊急"]` のようにタグ名で指定でき、無ければ自動作成。置換なので既存のタグも並べて渡す）。画面では一覧カードに色付きバッジで出て、タグで絞り込める |
 | `GET` / `POST` | `/apps/requirements/{id}/comments` | reader / writer | 要件コメント。本文 `body` は Markdown。`status=open` または `status=done` で絞り込み可。要件が無いときはレコード `not_found`。`POST` の `author_name`（または `author`）と `source` を省略すると API キー名。任意の `employee_id` |
 | `GET` / `POST` | `/apps/requirements/{id}/images` | reader / writer | 要件の添付画像（1 要件 10 枚まで、1 枚 8MB まで、PNG・JPEG・WebP。形式は先頭バイトで判定し、WebP 化はしない）。`POST` は `multipart/form-data` の `image`（ファイル、必須）と任意の `caption`（200 字まで）。`source` は API キー名が入る。`201` で `{"image":{…}}`。`GET` は `{"images":[…],"total":n,"max":10,"max_bytes":8388608}`（登録順）。画像の項目は `id`・`requirement_id`・`file_name`・`content_type`・`size_bytes`・`caption`・`source`・`created_at`・`file_path`。要件が無いときは `404` `not_found` |
 | `DELETE` | `/apps/requirements/{id}/images/{imageId}` | writer | 画像 1 枚を削除（DB の行とファイル）。`{"deleted":true,"id":"…"}`。画像が無い、または別の要件の画像のときは `404` `not_found` |

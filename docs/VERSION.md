@@ -2,6 +2,11 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.100 (2026-12-06)
+
+- 要件の優先度を既存のタグ（`app_requirement_tags`）で表せるようにした。「重要」「緊急」を新規・編集フォームの上部ですぐ選べ、一覧カードのボタンでワンクリックで付け外しでき、色付きバッジで目立たせる。一覧のツールバーに優先度の絞り込み（件数付き）を追加。既存のタグは変更しない。DB の構造変更なし
+- API: `tag_ids` に「重要」「緊急」をタグ名で渡すと、無ければ自動作成して紐づける
+
 ## 0.0.99 (2026-12-05)
 
 - API ルール（`docs/api-rules.md`、画面 `/api-rules`、`GET /api/v1/rules`・`/spec`）に、要件の添付画像 API（アップロード・一覧・削除・本体取得）の説明、curl の例、エラー応答、閲覧 URL を追記した。README と `docs/architecture.md`・`docs/interfaces.md` にも反映

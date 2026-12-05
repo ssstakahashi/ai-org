@@ -18,9 +18,16 @@ import {
 	deleteAppRequirement,
 	reorderAppNames,
 	reorderAppRequirements,
+	toggleAppRequirementPriorityTag,
 	updateAppRequirement,
 } from "@/app/actions";
 import { masterTintStyle } from "@/lib/colors";
+import {
+	PRIORITY_TAG_NAMES,
+	isPriorityTagName,
+	splitPriorityTags,
+	type PriorityTagName,
+} from "@/lib/requirement-priority-tags";
 import { formatInAppTz } from "@/lib/timezone";
 import { AppRequirementImages } from "@/components/AppRequirementImages";
 import { AppRequirementStatusButtons } from "@/components/AppRequirementStatusButtons";
@@ -152,6 +159,84 @@ function sortRequirementsForDisplay(
 	});
 }
 
+const PRIORITY_CLASS: Record<PriorityTagName, string> = {
+	重要: "is-important",
+	緊急: "is-urgent",
+};
+
+function RequirementPriorityBadges({ tags }: { tags: Tag[] }) {
+	const { priority } = splitPriorityTags(tags);
+	if (priority.length === 0) return null;
+	return (
+		<span className="requirement-priority-badges">
+			{priority.map((name) => (
+				<span key={name} className={`requirement-priority-badge ${PRIORITY_CLASS[name]}`}>
+					{name}
+				</span>
+			))}
+		</span>
+	);
+}
+
+function RequirementPriorityToggles({
+	requirement,
+	onChanged,
+}: {
+	requirement: AppRequirementWithApp;
+	onChanged: () => void;
+}) {
+	const [pending, setPending] = useState<PriorityTagName | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const current = splitPriorityTags(requirement.tags).priority;
+
+	async function toggle(name: PriorityTagName) {
+		if (pending) return;
+		setPending(name);
+		setError(null);
+		try {
+			const formData = new FormData();
+			formData.set("id", requirement.id);
+			formData.set("tag", name);
+			formData.set("on", current.includes(name) ? "0" : "1");
+			const result = await toggleAppRequirementPriorityTag(formData);
+			if (result.error) {
+				setError(result.error);
+			} else {
+				onChanged();
+			}
+		} catch (cause) {
+			setError(cause instanceof Error ? cause.message : "保存に失敗しました");
+		} finally {
+			setPending(null);
+		}
+	}
+
+	return (
+		<span className="requirement-priority-toggles" role="group" aria-label="優先度">
+			{PRIORITY_TAG_NAMES.map((name) => {
+				const on = current.includes(name);
+				return (
+					<button
+						key={name}
+						type="button"
+						className={`requirement-priority-toggle ${PRIORITY_CLASS[name]}${on ? " is-on" : ""}`}
+						aria-pressed={on}
+						disabled={pending !== null}
+						onClick={() => void toggle(name)}
+					>
+						{name}
+					</button>
+				);
+			})}
+			{error ? (
+				<span className="requirement-priority-error" role="alert">
+					{error}
+				</span>
+			) : null}
+		</span>
+	);
+}
+
 function RequirementTagFields({
 	requirement,
 	tags,
@@ -160,13 +245,33 @@ function RequirementTagFields({
 	tags: Tag[];
 }) {
 	const selectedTagIds = new Set(requirement?.tags.map((tag) => tag.id) ?? []);
+	const selectedPriority = new Set(
+		requirement ? splitPriorityTags(requirement.tags).priority : [],
+	);
+	const selectableTags = tags.filter((tag) => !isPriorityTagName(tag.name));
 
 	return (
 		<fieldset className="tag-fieldset">
 			<legend>タグ</legend>
-			{tags.length > 0 ? (
+			<div className="requirement-priority-options" role="group" aria-label="優先度">
+				{PRIORITY_TAG_NAMES.map((name) => (
+					<label
+						key={name}
+						className={`requirement-priority-option ${PRIORITY_CLASS[name]}`}
+					>
+						<input
+							type="checkbox"
+							name="priority_tags"
+							value={name}
+							defaultChecked={selectedPriority.has(name)}
+						/>
+						<span>{name}</span>
+					</label>
+				))}
+			</div>
+			{selectableTags.length > 0 ? (
 				<div className="tag-options">
-					{tags.map((tag) => (
+					{selectableTags.map((tag) => (
 						<label
 							key={tag.id}
 							className="tag-option"
@@ -184,7 +289,7 @@ function RequirementTagFields({
 				</div>
 			) : (
 				<p className="field-hint">
-					まだタグがありません。タグタブで追加するか、下の欄で新規作成できます。
+					優先度以外のタグがありません。タグタブで追加するか、下の欄で新規作成できます。
 				</p>
 			)}
 			<label className="new-tag-field">
@@ -248,6 +353,9 @@ export function AppRequirementsManager({
 		useState<RequirementListSort>("status");
 	const [hiddenAppIds, setHiddenAppIds] = useState<Set<string>>(
 		() => new Set(),
+	);
+	const [priorityFilter, setPriorityFilter] = useState<Set<PriorityTagName>>(
+		new Set(),
 	);
 	const [statusFilter, setStatusFilter] = useState<Set<AppRequirementStatus>>(
 		() => new Set(),
@@ -314,7 +422,10 @@ export function AppRequirementsManager({
 	const canReorderApps = appListSort === "manual" && !reorderingApps;
 	// 状態で絞り込み中は一部の要件しか見えないため、並び替えの保存は行わない
 	const canReorderRequirements =
-		requirementListSort === "manual" && !reordering && statusFilter.size === 0;
+		requirementListSort === "manual" &&
+		!reordering &&
+		statusFilter.size === 0 &&
+		priorityFilter.size === 0;
 
 	const sortedApps = useMemo(() => {
 		if (appListSort === "manual") return orderedApps;
@@ -459,15 +570,28 @@ export function AppRequirementsManager({
 		return counts;
 	}, [orderedItems]);
 
+	const priorityCounts = useMemo(() => {
+		const counts: Record<PriorityTagName, number> = { 重要: 0, 緊急: 0 };
+		for (const item of orderedItems) {
+			for (const name of splitPriorityTags(item.tags).priority) counts[name] += 1;
+		}
+		return counts;
+	}, [orderedItems]);
+
 	const displayedRequirementItems = useMemo(
 		() =>
 			sortRequirementsForDisplay(
-				statusFilter.size === 0
-					? orderedItems
-					: orderedItems.filter((item) => statusFilter.has(item.status)),
+				orderedItems.filter(
+					(item) =>
+						(statusFilter.size === 0 || statusFilter.has(item.status)) &&
+						(priorityFilter.size === 0 ||
+							splitPriorityTags(item.tags).priority.some((name) =>
+								priorityFilter.has(name),
+							)),
+				),
 				requirementListSort,
 			),
-		[orderedItems, requirementListSort, statusFilter],
+		[orderedItems, requirementListSort, statusFilter, priorityFilter],
 	);
 
 	const selectedApp = displayedApps.find((item) => item.id === selectedAppId);
@@ -602,7 +726,8 @@ export function AppRequirementsManager({
 			sourceId === targetId ||
 			reordering ||
 			requirementListSort !== "manual" ||
-			statusFilter.size > 0
+			statusFilter.size > 0 ||
+			priorityFilter.size > 0
 		) {
 			return;
 		}
@@ -729,8 +854,18 @@ export function AppRequirementsManager({
 		});
 	}
 
+	function togglePriorityFilter(name: PriorityTagName) {
+		setPriorityFilter((current) => {
+			const next = new Set(current);
+			if (next.has(name)) next.delete(name);
+			else next.add(name);
+			return next;
+		});
+	}
+
 	function clearStatusFilter() {
 		setStatusFilter(new Set());
+		setPriorityFilter(new Set());
 	}
 
 	function showAllApps() {
@@ -1106,7 +1241,26 @@ export function AppRequirementsManager({
 												);
 											})}
 										</div>
-										{statusFilter.size > 0 ? (
+										<div
+											className="requirement-list-status-filter"
+											role="group"
+											aria-label="優先度で絞り込み"
+										>
+											{PRIORITY_TAG_NAMES.map((name) => (
+												<button
+													key={name}
+													type="button"
+													className={`requirement-priority-toggle ${PRIORITY_CLASS[name]}${
+														priorityFilter.has(name) ? " is-on" : ""
+													}`}
+													aria-pressed={priorityFilter.has(name)}
+													onClick={() => togglePriorityFilter(name)}
+												>
+													{name} {priorityCounts[name]}
+												</button>
+											))}
+										</div>
+										{statusFilter.size > 0 || priorityFilter.size > 0 ? (
 											<button type="button" onClick={clearStatusFilter}>
 												絞り込み解除
 											</button>
@@ -1138,7 +1292,7 @@ export function AppRequirementsManager({
 							{orderedItems.length > 0 &&
 							displayedRequirementItems.length === 0 ? (
 								<p className="empty">
-									選んだステータスの要件はありません。{" "}
+									選んだ条件の要件はありません。{" "}
 									<button type="button" onClick={clearStatusFilter}>
 										絞り込み解除
 									</button>
@@ -1180,8 +1334,8 @@ export function AppRequirementsManager({
 													title={
 														canReorderRequirements
 															? "ドラッグして並び替え"
-															: statusFilter.size > 0
-																? "ステータスの絞り込みを解除するとドラッグできます"
+															: statusFilter.size > 0 || priorityFilter.size > 0
+																? "絞り込みを解除するとドラッグできます"
 																: "表示順に切り替えるとドラッグできます"
 													}
 													onDragStart={(event) => onDragStart(event, item.id)}
@@ -1203,10 +1357,15 @@ export function AppRequirementsManager({
 														>
 															{item.title}
 														</button>
+														<RequirementPriorityBadges tags={item.tags} />
 													</div>
-													{item.tags.length > 0 ? (
+													<RequirementPriorityToggles
+														requirement={item}
+														onChanged={() => router.refresh()}
+													/>
+													{splitPriorityTags(item.tags).others.length > 0 ? (
 														<ul className="requirement-item-tags" aria-label="タグ">
-															{item.tags.map((tag) => (
+															{splitPriorityTags(item.tags).others.map((tag) => (
 																<li
 																	key={tag.id}
 																	className="tag-chip"
@@ -1390,12 +1549,13 @@ export function AppRequirementsManager({
 									) : null}
 								</div>
 								<h3 className="task-detail-title">{detailing.title}</h3>
-								{detailing.tags.length > 0 ? (
+								<RequirementPriorityBadges tags={detailing.tags} />
+								{splitPriorityTags(detailing.tags).others.length > 0 ? (
 									<ul
 										className="requirement-item-tags"
 										aria-label="タグ"
 									>
-										{detailing.tags.map((tag) => (
+										{splitPriorityTags(detailing.tags).others.map((tag) => (
 											<li
 												key={tag.id}
 												className="tag-chip"

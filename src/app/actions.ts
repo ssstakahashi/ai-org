@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { runInBackground } from "@/lib/app-env";
+import {
+	ensurePriorityTagId,
+	isPriorityTagName,
+	type PriorityTagName,
+} from "@/lib/requirement-priority-tags";
 import { getBoundEnv, getDb, getMediaBucket, newId, queryInChunks } from "@/lib/db";
 import { copyTaskImage, getUploadFile, getUploadFiles, putBlogPostImage, putTaskImage, putXPostImage } from "@/lib/media-upload";
 import {
@@ -541,6 +546,27 @@ async function resolveAppNameId(
 	return row.id;
 }
 
+function readPriorityTagNames(formData: FormData): PriorityTagName[] {
+	const names: PriorityTagName[] = [];
+	for (const value of formData.getAll("priority_tags")) {
+		const name = String(value).trim();
+		if (isPriorityTagName(name) && !names.includes(name)) names.push(name);
+	}
+	return names;
+}
+
+async function withPriorityTagIds(
+	db: D1Database,
+	tagIds: string[],
+	formData: FormData,
+): Promise<string[]> {
+	const ids = new Set(tagIds);
+	for (const name of readPriorityTagNames(formData)) {
+		ids.add(await ensurePriorityTagId(db, name));
+	}
+	return [...ids];
+}
+
 export async function createAppRequirement(formData: FormData) {
 	const db = await getDb();
 	const appNameId = formText(formData, "app_name_id");
@@ -565,7 +591,11 @@ export async function createAppRequirement(formData: FormData) {
 		.first<{ max_sort: number }>();
 
 	const { selectedTagIds, newTagNames } = readPageTagIds(formData);
-	const tagIds = await resolveTagIds(db, selectedTagIds, newTagNames);
+	const tagIds = await withPriorityTagIds(
+		db,
+		await resolveTagIds(db, selectedTagIds, newTagNames),
+		formData,
+	);
 
 	const id = newId("req");
 	const statements: D1PreparedStatement[] = [
@@ -615,7 +645,11 @@ export async function updateAppRequirement(formData: FormData) {
 	await resolveAppNameId(db, appNameId);
 
 	const { selectedTagIds, newTagNames } = readPageTagIds(formData);
-	const tagIds = await resolveTagIds(db, selectedTagIds, newTagNames);
+	const tagIds = await withPriorityTagIds(
+		db,
+		await resolveTagIds(db, selectedTagIds, newTagNames),
+		formData,
+	);
 
 	await db
 		.prepare(
@@ -639,6 +673,45 @@ export async function updateAppRequirement(formData: FormData) {
 
 	revalidateAppsPage();
 	revalidatePath("/tags");
+}
+
+
+export async function toggleAppRequirementPriorityTag(
+	formData: FormData,
+): Promise<{ error?: string }> {
+	const db = await getDb();
+	const id = formText(formData, "id");
+	const name = String(formData.get("tag") ?? "").trim();
+	const on = String(formData.get("on") ?? "") === "1";
+	if (!id) return { error: "要件 id が必要です" };
+	if (!isPriorityTagName(name)) return { error: "タグは「重要」「緊急」のみ指定できます" };
+
+	const requirement = await db
+		.prepare("SELECT id FROM app_requirements WHERE id = ?")
+		.bind(id)
+		.first<{ id: string }>();
+	if (!requirement) return { error: "要件が見つかりません" };
+
+	const tagId = await ensurePriorityTagId(db, name);
+	if (on) {
+		await db
+			.prepare("INSERT OR IGNORE INTO app_requirement_tags (requirement_id, tag_id) VALUES (?, ?)")
+			.bind(id, tagId)
+			.run();
+	} else {
+		await db
+			.prepare("DELETE FROM app_requirement_tags WHERE requirement_id = ? AND tag_id = ?")
+			.bind(id, tagId)
+			.run();
+	}
+	await db
+		.prepare("UPDATE app_requirements SET updated_at = datetime('now') WHERE id = ?")
+		.bind(id)
+		.run();
+
+	revalidateAppsPage();
+	revalidatePath("/tags");
+	return {};
 }
 
 export async function updateAppRequirementStatus(formData: FormData) {

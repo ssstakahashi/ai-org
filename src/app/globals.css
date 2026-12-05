@@ -4972,3 +4972,102 @@ a.automation-link:hover {
 		display: none;
 	}
 }
+
+.requirement-priority-badges {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 0.3rem;
+	margin-left: 0.5rem;
+	vertical-align: middle;
+}
+
+.requirement-priority-badge {
+	display: inline-block;
+	padding: 0.05rem 0.55rem;
+	border-radius: 999px;
+	color: #fff;
+	font-size: 0.75rem;
+	font-weight: 700;
+	line-height: 1.5;
+}
+
+.requirement-priority-badge.is-important {
+	background: #d97706;
+}
+
+.requirement-priority-badge.is-urgent {
+	background: #dc2626;
+}
+
+.requirement-priority-toggles {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+}
+
+.requirement-priority-toggle {
+	padding: 0.1rem 0.6rem;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	background: transparent;
+	font-size: 0.75rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.requirement-priority-toggle.is-important {
+	color: #b45309;
+}
+
+.requirement-priority-toggle.is-urgent {
+	color: #b91c1c;
+}
+
+.requirement-priority-toggle.is-on.is-important {
+	border-color: #d97706;
+	background: #d97706;
+	color: #fff;
+}
+
+.requirement-priority-toggle.is-on.is-urgent {
+	border-color: #dc2626;
+	background: #dc2626;
+	color: #fff;
+}
+
+.requirement-priority-toggle:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+.requirement-priority-error {
+	color: #b91c1c;
+	font-size: 0.75rem;
+}
+
+.requirement-priority-options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+}
+
+.requirement-priority-option {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.35rem 0.8rem;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.requirement-priority-option.is-important {
+	color: #b45309;
+}
+
+.requirement-priority-option.is-urgent {
+	color: #b91c1c;
+}

@@ -26,6 +26,7 @@ import {
 } from "@/lib/types";
 import { getUploadFile, putXPostImage } from "@/lib/media-upload";
 import { countRequirementImages } from "@/lib/app-requirement-images";
+import { ensurePriorityTagId, isPriorityTagName } from "@/lib/requirement-priority-tags";
 
 const ACCOUNT_TO_DESTINATION: Record<string, XPostDestination> = {
 	"@studio_foods": "studiofoods_official",
@@ -827,6 +828,7 @@ async function resolveRequirementTagId(db: D1Database, raw: string): Promise<str
 		.bind(raw)
 		.first<{ id: string }>();
 	if (byName) return byName.id;
+	if (isPriorityTagName(raw)) return ensurePriorityTagId(db, raw);
 	throw new BlogRuleError(400, "validation", `tag_id が存在しません: ${raw}`);
 }
 
