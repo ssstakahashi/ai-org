@@ -189,44 +189,93 @@ type DevPolicyFieldProps = {
 	formId?: string;
 	name?: string;
 	defaultValue?: string;
-	required?: boolean;
 	className?: string;
 };
 
+/** 開発方針をボタンで選ぶ。定番以外の値は「その他」の自由入力で扱い、既存の値は変えない。 */
 function DevPolicyField({
 	formId,
 	name = "dev_policy",
 	defaultValue = "",
-	required = false,
 	className,
 }: DevPolicyFieldProps) {
 	const [value, setValue] = useState(defaultValue);
-	const meta = getDevPolicyMeta(value);
+	const isPreset = (DEV_POLICY_OPTIONS as readonly string[]).includes(value);
+	const [otherOpen, setOtherOpen] = useState(
+		defaultValue.trim() !== "" &&
+			!(DEV_POLICY_OPTIONS as readonly string[]).includes(defaultValue),
+	);
+
+	function choose(next: string) {
+		setValue(next);
+		setOtherOpen(false);
+	}
+
+	function openOther() {
+		if (isPreset) setValue("");
+		setOtherOpen(true);
+	}
+
+	const unset = value === "" && !otherOpen;
 
 	return (
-		<label
-			className={["dev-policy-field", className].filter(Boolean).join(" ")}
-			style={{ color: meta.color, background: meta.background }}
+		<div
+			className={["dev-policy-buttons", className].filter(Boolean).join(" ")}
+			role="group"
+			aria-label="開発方針"
 		>
-			<span className="dev-policy-icon" aria-hidden="true">
-				{meta.icon}
-			</span>
-			<select
-				form={formId}
-				name={name}
-				required={required}
-				value={value}
-				aria-label="開発方針"
-				onChange={(event) => setValue(event.target.value)}
+			<input type="hidden" form={formId} name={name} value={value} />
+			<button
+				type="button"
+				className={`dev-policy-button dev-policy-button-unset${unset ? " is-current" : ""}`}
+				aria-pressed={unset}
+				onClick={() => choose("")}
 			>
-				<option value="">（未設定）</option>
-				{DEV_POLICY_OPTIONS.map((option) => (
-					<option key={option} value={option}>
+				未設定
+			</button>
+			{DEV_POLICY_OPTIONS.map((option) => {
+				const meta = getDevPolicyMeta(option);
+				const active = !otherOpen && value === option;
+				return (
+					<button
+						key={option}
+						type="button"
+						className={`dev-policy-button${active ? " is-current" : ""}`}
+						style={
+							{
+								"--dev-policy-color": meta.color,
+								"--dev-policy-bg": meta.background,
+							} as CSSProperties
+						}
+						aria-pressed={active}
+						onClick={() => choose(option)}
+					>
+						<span className="dev-policy-icon" aria-hidden="true">
+							{meta.icon}
+						</span>
 						{option}
-					</option>
-				))}
-			</select>
-		</label>
+					</button>
+				);
+			})}
+			<button
+				type="button"
+				className={`dev-policy-button dev-policy-button-other${otherOpen ? " is-current" : ""}`}
+				aria-pressed={otherOpen}
+				onClick={openOther}
+			>
+				その他
+			</button>
+			{otherOpen ? (
+				<input
+					type="text"
+					className="dev-policy-other-input"
+					value={value}
+					placeholder="自由入力"
+					aria-label="開発方針（自由入力）"
+					onChange={(event) => setValue(event.target.value)}
+				/>
+			) : null}
+		</div>
 	);
 }
 
@@ -445,10 +494,10 @@ function AppEditFormFields({
 					textColor={app.app_type_text_color}
 				/>
 			</label>
-			<label>
+			<div className="dev-policy-row">
 				<span>開発方針</span>
 				<DevPolicyField formId={formId} defaultValue={app.dev_policy} />
-			</label>
+			</div>
 			<label>
 				<span>開発フォルダ</span>
 				<input
@@ -1106,7 +1155,10 @@ export function AppsSheet({
 							<span>App</span>
 							<AppNameSelect appNames={appNames} required />
 						</label>
-						<DevPolicyField />
+						<div className="dev-policy-row">
+							<span>開発方針</span>
+							<DevPolicyField />
+						</div>
 						<p className="field-hint">
 							AppGroup と AppType は「App」タブで設定します。
 						</p>

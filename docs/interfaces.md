@@ -57,7 +57,7 @@ flowchart TD
 | `/accounting-manual` | 会計マニュアル目次（法人税決算・申告 No.1〜62） | トップ（情報） |
 | `/accounting-manual/[no]` | 会計マニュアルの各項目（No.1〜62）。前後の項目と目次へ移動可 | 情報 |
 | `/automations` | 自動化カタログ / Spark / App Cron | トップ（組織） |
-| `/apps` | App リスト | トップ（App管理） |
+| `/apps` | App リスト（追加・編集の「開発方針」は優先・継続・保留・停止・削除と未設定をボタンで選ぶ。定番以外の値は「その他」の自由入力で保存でき、既存の値は変えない） | トップ（App管理） |
 | `/apps/names` | App 名マスタ | App サブタブ |
 | `/apps/groups` | AppGroup マスタ | App サブタブ |
 | `/apps/types` | AppType マスタ | App サブタブ |

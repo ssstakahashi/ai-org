@@ -5124,3 +5124,46 @@ a.automation-link:hover {
 .requirement-status-history-before {
 	color: var(--muted);
 }
+
+.dev-policy-row {
+	display: grid;
+	gap: 0.35rem;
+	font-size: 0.85rem;
+	color: var(--muted);
+}
+
+.dev-policy-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.dev-policy-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.3rem 0.75rem;
+	border: 1px solid color-mix(in srgb, var(--dev-policy-color, var(--muted)) 40%, var(--line));
+	border-radius: 999px;
+	background: var(--dev-policy-bg, #fff);
+	color: var(--dev-policy-color, var(--muted));
+	font-size: 0.85rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.dev-policy-button:hover {
+	filter: brightness(0.97);
+}
+
+.dev-policy-button.is-current {
+	border-color: var(--dev-policy-color, var(--muted));
+	background: var(--dev-policy-color, var(--muted));
+	color: #fff;
+}
+
+.dev-policy-other-input {
+	flex: 1 1 10rem;
+	min-width: 8rem;
+}
