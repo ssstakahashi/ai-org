@@ -39,7 +39,7 @@ import {
 } from "@/components/AppTestResultOutcomeField";
 import { AppRequirementComments } from "@/components/AppRequirementComments";
 import { MarkdownPreview } from "@/components/MarkdownPreview";
-import { StatusIcon } from "@/components/StatusIcon";
+import { StatusIcon, type StatusIconKind } from "@/components/StatusIcon";
 import {
 	getAppRequirementsPrefs,
 	isRequirementListSort,
@@ -59,24 +59,26 @@ import {
 	type AppRequirementStatus,
 	type AppRequirementComment,
 	type AppRequirementImage,
+	type AppRequirementStatusLogEntry,
 	type AppRequirementWithApp,
 	type AppTestResultWithApp,
 	type Employee,
 	type Tag,
-	type TaskStatus,
 } from "@/lib/types";
 
 const REQUIREMENT_STATUS_CLASS: Record<AppRequirementStatus, string> = {
 	draft: "status-draft",
 	approved: "status-approved",
+	considering: "status-considering",
 	in_progress: "status-scheduled",
 	done: "status-done",
 	cancelled: "status-failed",
 };
 
-const REQUIREMENT_STATUS_ICON: Record<AppRequirementStatus, TaskStatus> = {
+const REQUIREMENT_STATUS_ICON: Record<AppRequirementStatus, StatusIconKind> = {
 	draft: "draft",
 	approved: "approved",
+	considering: "considering",
 	in_progress: "scheduled",
 	done: "done",
 	cancelled: "failed",
@@ -87,6 +89,7 @@ const REQUIREMENT_STATUS_SORT_RANK: Record<AppRequirementStatus, number> = {
 	draft: 10,
 	approved: 20,
 	in_progress: 30,
+	considering: 50,
 	done: 80,
 	cancelled: 90,
 };
@@ -121,8 +124,9 @@ function formatRequirementTime(value: string | null): string {
 
 type RequirementCount = {
 	total: number;
-	/** 下書き・承認済・対応中（完了と取消は含めない） */
+	/** 下書き・承認済・対応中（検討中・完了・取消は含めない） */
 	open: number;
+	considering: number;
 	done: number;
 	cancelled: number;
 };
@@ -130,9 +134,80 @@ type RequirementCount = {
 const EMPTY_REQUIREMENT_COUNT: RequirementCount = {
 	total: 0,
 	open: 0,
+	considering: 0,
 	done: 0,
 	cancelled: 0,
 };
+
+const NO_EXECUTOR_LABEL = "記録前";
+
+/** 履歴の最後（追加または最後のステータス変更）の実行者 */
+function latestExecutor(entries: AppRequirementStatusLogEntry[] | undefined) {
+	return entries && entries.length > 0 ? entries[entries.length - 1] : null;
+}
+
+function RequirementExecutorLine({
+	entries,
+}: {
+	entries: AppRequirementStatusLogEntry[] | undefined;
+}) {
+	const latest = latestExecutor(entries);
+	return (
+		<p className="requirement-item-executor">
+			実行: {latest ? latest.actor : NO_EXECUTOR_LABEL}
+			{latest ? (
+				<>
+					（
+					<time dateTime={latest.created_at}>
+						{formatRequirementTime(latest.created_at)}
+					</time>
+					）
+				</>
+			) : null}
+		</p>
+	);
+}
+
+function RequirementStatusHistory({
+	entries,
+}: {
+	entries: AppRequirementStatusLogEntry[] | undefined;
+}) {
+	const list = entries ?? [];
+	const hasCreated = list.some((entry) => entry.event === "created");
+	return (
+		<section className="requirement-status-history" aria-label="実行履歴">
+			<h4>実行履歴</h4>
+			<ul>
+				{[...list].reverse().map((entry) => (
+					<li key={entry.id}>
+						<time dateTime={entry.created_at}>
+							{formatRequirementTime(entry.created_at)}
+						</time>{" "}
+						<span>
+							{entry.event === "created"
+								? `追加（${APP_REQUIREMENT_STATUS_LABEL[entry.to_status]}）`
+								: `${
+										entry.from_status
+											? APP_REQUIREMENT_STATUS_LABEL[entry.from_status]
+											: "?"
+									} → ${APP_REQUIREMENT_STATUS_LABEL[entry.to_status]}`}
+						</span>{" "}
+						<strong>{entry.actor}</strong>
+						{entry.actor_kind === "bot" ? (
+							<span className="requirement-status-history-kind">bot</span>
+						) : null}
+					</li>
+				))}
+				{!hasCreated ? (
+					<li className="requirement-status-history-before">
+						{NO_EXECUTOR_LABEL}（これより前の追加・変更は履歴がありません）
+					</li>
+				) : null}
+			</ul>
+		</section>
+	);
+}
 
 function requirementUpdatedMs(item: AppRequirementWithApp): number {
 	return parseStoredUtc(item.updated_at)?.getTime() ?? 0;
@@ -305,6 +380,7 @@ type Props = {
 	requirements: AppRequirementWithApp[];
 	comments: AppRequirementComment[];
 	images: AppRequirementImage[];
+	statusLog: AppRequirementStatusLogEntry[];
 	employees: Employee[];
 	testResults: AppTestResultWithApp[];
 	tags: Tag[];
@@ -316,6 +392,7 @@ export function AppRequirementsManager({
 	requirements,
 	comments,
 	images,
+	statusLog,
 	employees,
 	testResults,
 	tags,
@@ -377,6 +454,8 @@ export function AppRequirementsManager({
 				current.done += 1;
 			} else if (item.status === "cancelled") {
 				current.cancelled += 1;
+			} else if (item.status === "considering") {
+				current.considering += 1;
 			} else {
 				current.open += 1;
 			}
@@ -384,6 +463,16 @@ export function AppRequirementsManager({
 		}
 		return counts;
 	}, [requirements]);
+
+	const statusLogByRequirementId = useMemo(() => {
+		const grouped = new Map<string, AppRequirementStatusLogEntry[]>();
+		for (const entry of statusLog) {
+			const list = grouped.get(entry.requirement_id) ?? [];
+			list.push(entry);
+			grouped.set(entry.requirement_id, list);
+		}
+		return grouped;
+	}, [statusLog]);
 
 	const testResultsByRequirementId = useMemo(() => {
 		const grouped = new Map<string, AppTestResultWithApp[]>();
@@ -562,6 +651,7 @@ export function AppRequirementsManager({
 		const counts: Record<AppRequirementStatus, number> = {
 			draft: 0,
 			approved: 0,
+			considering: 0,
 			in_progress: 0,
 			done: 0,
 			cancelled: 0,
@@ -920,6 +1010,10 @@ export function AppRequirementsManager({
 								{selectedCount.total === 0
 									? "0件"
 									: `未完了 ${selectedCount.open} / 完了 ${selectedCount.done}${
+											selectedCount.considering > 0
+												? ` / 検討中 ${selectedCount.considering}`
+												: ""
+										}${
 											selectedCount.cancelled > 0
 												? ` / 取消 ${selectedCount.cancelled}`
 												: ""
@@ -1143,8 +1237,8 @@ export function AppRequirementsManager({
 													</span>
 													<span
 														className="requirement-app-count"
-														title={`未完了 ${count.open} / 完了 ${count.done} / 取消 ${count.cancelled}`}
-														aria-label={`未完了 ${count.open}件、完了 ${count.done}件、取消 ${count.cancelled}件`}
+														title={`未完了 ${count.open} / 検討中 ${count.considering} / 完了 ${count.done} / 取消 ${count.cancelled}`}
+														aria-label={`未完了 ${count.open}件、検討中 ${count.considering}件、完了 ${count.done}件、取消 ${count.cancelled}件`}
 													>
 														{count.total === 0
 															? "0"
@@ -1412,6 +1506,9 @@ export function AppRequirementsManager({
 															</time>
 														) : null}
 													</p>
+													<RequirementExecutorLine
+														entries={statusLogByRequirementId.get(item.id)}
+													/>
 													{isDone ? (
 														<RequirementTestResults
 															requirement={item}
@@ -1549,6 +1646,9 @@ export function AppRequirementsManager({
 									) : null}
 								</div>
 								<h3 className="task-detail-title">{detailing.title}</h3>
+								<RequirementExecutorLine
+									entries={statusLogByRequirementId.get(detailing.id)}
+								/>
 								<RequirementPriorityBadges tags={detailing.tags} />
 								{splitPriorityTags(detailing.tags).others.length > 0 ? (
 									<ul
@@ -1574,6 +1674,9 @@ export function AppRequirementsManager({
 								<AppRequirementImages
 									requirementId={detailing.id}
 									images={imagesByRequirementId.get(detailing.id) ?? []}
+								/>
+								<RequirementStatusHistory
+									entries={statusLogByRequirementId.get(detailing.id)}
 								/>
 								<RequirementDetailTestResults
 									requirement={detailing}

@@ -26,6 +26,17 @@ import {
 } from "@/lib/types";
 import { getUploadFile, putXPostImage } from "@/lib/media-upload";
 import { countRequirementImages } from "@/lib/app-requirement-images";
+import {
+	getRequirementStatus,
+	listRequirementStatusLog,
+	listRequirementStatusLogFor,
+	normalizeRequirementActor,
+	recordRequirementStatusEvent,
+} from "@/lib/app-requirement-status-log";
+import {
+	APP_REQUIREMENT_STATUS_OPTIONS,
+	type AppRequirementStatus,
+} from "@/lib/types";
 import { ensurePriorityTagId, isPriorityTagName } from "@/lib/requirement-priority-tags";
 
 const ACCOUNT_TO_DESTINATION: Record<string, XPostDestination> = {
@@ -887,10 +898,24 @@ export async function listRequirements(db: D1Database) {
 
 	const imageCounts = await countRequirementImages(db);
 
+	// 実行者: 追加した人と、最後にステータスを変えた人（履歴が無い過去分は null）
+	const createdBy = new Map<string, string>();
+	const lastChange = new Map<string, { actor: string; at: string }>();
+	for (const entry of await listRequirementStatusLog(db)) {
+		if (entry.event === "created") {
+			createdBy.set(entry.requirement_id, entry.actor);
+		} else {
+			lastChange.set(entry.requirement_id, { actor: entry.actor, at: entry.created_at });
+		}
+	}
+
 	const requirements = rows.map((row) => {
 		const id = asText(row.id);
 		return {
 			...row,
+			created_by: createdBy.get(id) ?? null,
+			status_changed_by: lastChange.get(id)?.actor ?? null,
+			status_changed_at: lastChange.get(id)?.at ?? null,
 			tag_ids: byRequirement.get(id) ?? [],
 			comment_count: commentCounts.get(id) ?? 0,
 			image_count: imageCounts.get(id) ?? 0,
@@ -900,7 +925,16 @@ export async function listRequirements(db: D1Database) {
 	return { requirements, total: requirements.length };
 }
 
-export async function putRequirements(db: D1Database, raw: unknown) {
+export async function listRequirementStatusLogForApi(db: D1Database, id: string) {
+	if (!id) {
+		throw new BlogRuleError(400, "validation", "要件 id が必要です");
+	}
+	await assertRequirementExists(db, id);
+	const entries = await listRequirementStatusLogFor(db, id);
+	return { entries, total: entries.length };
+}
+
+export async function putRequirements(db: D1Database, raw: unknown, actor: ApiActor) {
 	const body = asRecord(raw);
 	const rows = Array.isArray(body.requirements) ? body.requirements : [body];
 	for (const row of rows) {
@@ -915,7 +949,21 @@ export async function putRequirements(db: D1Database, raw: unknown) {
 			.prepare(`SELECT id FROM app_requirements WHERE id = ?`)
 			.bind(id)
 			.first<{ id: string }>();
-		const status = asText(record.status) || "draft";
+		const statusText = asText(record.status) || "draft";
+		if (!(APP_REQUIREMENT_STATUS_OPTIONS as readonly string[]).includes(statusText)) {
+			throw new BlogRuleError(
+				400,
+				"validation",
+				`status は ${APP_REQUIREMENT_STATUS_OPTIONS.join(" / ")} のいずれかです`,
+			);
+		}
+		const status = statusText as AppRequirementStatus;
+		// 実行者は行の actor、無ければ本文全体の actor、それも無ければ API キー名
+		const actorName =
+			normalizeRequirementActor(record.actor) ||
+			normalizeRequirementActor(body.actor) ||
+			actor.name;
+		const previousStatus = existing ? await getRequirementStatus(db, id) : null;
 		if (existing) {
 			await db
 				.prepare(
@@ -956,6 +1004,25 @@ export async function putRequirements(db: D1Database, raw: unknown) {
 					status,
 				)
 				.run();
+		}
+		if (!existing) {
+			await recordRequirementStatusEvent(db, {
+				requirementId: id,
+				event: "created",
+				fromStatus: "",
+				toStatus: status,
+				actor: actorName,
+				actorKind: "bot",
+			});
+		} else if (previousStatus && previousStatus !== status) {
+			await recordRequirementStatusEvent(db, {
+				requirementId: id,
+				event: "status_changed",
+				fromStatus: previousStatus,
+				toStatus: status,
+				actor: actorName,
+				actorKind: "bot",
+			});
 		}
 		const tagIds = readRequirementTagIds(record);
 		if (tagIds !== undefined) {

@@ -21,7 +21,7 @@ Authorization: Bearer <AUTOMATION_INGEST_SECRET>
 | `all=1` | 全 App の対象要件 |
 | `app_name_id=<id>` | 特定 App のみ |
 | `app=<名前>` | App 名で指定（例: `app=ai-org`） |
-| `status=approved` | デフォルト。`draft` / `in_progress` / `done` 等も指定可 |
+| `status=approved` | デフォルト。`draft` / `considering` / `in_progress` / `done` 等も指定可（`considering`＝検討中は未対応の改修対象ではない） |
 
 レスポンスは `text/markdown`。App 名、`dev_folder`、スタック情報、要件本文が含まれます。
 

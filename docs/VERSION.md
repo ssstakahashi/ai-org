@@ -2,6 +2,13 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.101 (2026-12-07)
+
+- 要件のステータスに「検討中」（`considering`）を追加した。状態別件数・状態フィルタ・API・`docs/api-rules.md` に反映。検討中は未完了（下書き・承認済・対応中）の件数に数えず、毎朝の要件チェックなど未対応の改修対象にも含めない
+- 要件の実行者の履歴を追加した。要件の追加とステータス変更のたびに、実行者（画面は「画面」、bot は API キー名。`PUT apps/requirements` の `actor` で上書き可）と日時を記録する。一覧カードと詳細に「実行: 名前（日時）」、詳細に実行履歴を表示。履歴が無い過去分は「記録前」
+- API: `GET apps/requirements` に `created_by`・`status_changed_by`・`status_changed_at`、`GET apps/requirements/{id}/status-log` を追加。`PUT apps/requirements` の不正な `status` は 500 ではなく 400 にした
+- マイグレーション `0012_requirement_considering_and_status_log.sql`（`app_requirements_status_check` の作り直し、`app_requirement_status_log` テーブル）。既存の要件の行は変更しない
+
 ## 0.0.100 (2026-12-06)
 
 - 要件の優先度を既存のタグ（`app_requirement_tags`）で表せるようにした。「重要」「緊急」を新規・編集フォームの上部ですぐ選べ、一覧カードのボタンでワンクリックで付け外しでき、色付きバッジで目立たせる。一覧のツールバーに優先度の絞り込み（件数付き）を追加。既存のタグは変更しない。DB の構造変更なし

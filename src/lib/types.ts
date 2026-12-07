@@ -220,9 +220,25 @@ export const X_POST_COMMENT_STATUS_CLASS: Record<XPostCommentStatus, string> = {
 export type AppRequirementStatus =
 	| "draft"
 	| "approved"
+	| "considering"
 	| "in_progress"
 	| "done"
 	| "cancelled";
+
+export type AppRequirementStatusLogEvent = "created" | "status_changed";
+export type AppRequirementStatusLogActorKind = "screen" | "bot";
+
+/** 要件の追加・ステータス変更の履歴（実行者つき） */
+export type AppRequirementStatusLogEntry = {
+	id: string;
+	requirement_id: string;
+	event: AppRequirementStatusLogEvent;
+	from_status: AppRequirementStatus | "";
+	to_status: AppRequirementStatus;
+	actor: string;
+	actor_kind: AppRequirementStatusLogActorKind;
+	created_at: string;
+};
 
 /** App ごとの要件定義 */
 export type AppRequirement = {
@@ -249,6 +265,7 @@ export type AppRequirementWithApp = AppRequirement & {
 export const APP_REQUIREMENT_STATUS_LABEL: Record<AppRequirementStatus, string> = {
 	draft: "下書き",
 	approved: "承認済",
+	considering: "検討中",
 	in_progress: "対応中",
 	done: "完了",
 	cancelled: "取消",
@@ -258,6 +275,7 @@ export const APP_REQUIREMENT_STATUS_OPTIONS = [
 	"draft",
 	"approved",
 	"in_progress",
+	"considering",
 	"done",
 	"cancelled",
 ] as const satisfies readonly AppRequirementStatus[];

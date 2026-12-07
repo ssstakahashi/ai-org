@@ -1,7 +1,10 @@
 import type { TaskStatus } from "@/lib/types";
 
+/** タスク共通の状態に、要件の「検討中」を足したアイコン種別 */
+export type StatusIconKind = TaskStatus | "considering";
+
 type Props = {
-	status: TaskStatus;
+	status: StatusIconKind;
 	className?: string;
 };
 
@@ -46,6 +49,13 @@ export function StatusIcon({ status, className = "status-icon" }: Props) {
 				<svg {...common}>
 					<path d="M2.5 8.2 5.3 11l3.4-4.2" />
 					<path d="M7.2 11 10 13.8 14 7.5" />
+				</svg>
+			);
+		case "considering":
+			return (
+				<svg {...common}>
+					<circle cx="8" cy="8" r="5.25" />
+					<path d="M8 4.8V8l2.2 1.4" />
 				</svg>
 			);
 		case "failed":

@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { runInBackground } from "@/lib/app-env";
 import {
+	REQUIREMENT_LOG_SCREEN_ACTOR,
+	getRequirementStatus,
+	listRequirementStatusLog,
+	recordRequirementStatusEvent,
+} from "@/lib/app-requirement-status-log";
+import {
 	ensurePriorityTagId,
 	isPriorityTagName,
 	type PriorityTagName,
@@ -61,6 +67,7 @@ import {
 	APP_REQUIREMENT_STATUS_OPTIONS,
 	type AppRequirementStatus,
 	type AppRequirementImage,
+	type AppRequirementStatusLogEntry,
 	type AppRequirementWithApp,
 	type AppRequirementComment,
 	APP_TEST_RESULT_OUTCOME_OPTIONS,
@@ -622,6 +629,14 @@ export async function createAppRequirement(formData: FormData) {
 		statements.push(tagInsert.bind(id, tagId));
 	}
 	await db.batch(statements);
+	await recordRequirementStatusEvent(db, {
+		requirementId: id,
+		event: "created",
+		fromStatus: "",
+		toStatus: status,
+		actor: REQUIREMENT_LOG_SCREEN_ACTOR,
+		actorKind: "screen",
+	});
 
 	revalidateAppsPage();
 	revalidatePath("/tags");
@@ -651,6 +666,8 @@ export async function updateAppRequirement(formData: FormData) {
 		formData,
 	);
 
+	const previousStatus = await getRequirementStatus(db, id);
+
 	await db
 		.prepare(
 			`UPDATE app_requirements
@@ -670,6 +687,16 @@ export async function updateAppRequirement(formData: FormData) {
 		.run();
 
 	await syncAppRequirementTags(db, id, tagIds);
+	if (previousStatus && previousStatus !== status) {
+		await recordRequirementStatusEvent(db, {
+			requirementId: id,
+			event: "status_changed",
+			fromStatus: previousStatus,
+			toStatus: status,
+			actor: REQUIREMENT_LOG_SCREEN_ACTOR,
+			actorKind: "screen",
+		});
+	}
 
 	revalidateAppsPage();
 	revalidatePath("/tags");
@@ -723,6 +750,8 @@ export async function updateAppRequirementStatus(formData: FormData) {
 		throw new Error("id が必要です");
 	}
 
+	const previousStatus = await getRequirementStatus(db, id);
+
 	await db
 		.prepare(
 			`UPDATE app_requirements
@@ -737,6 +766,16 @@ export async function updateAppRequirementStatus(formData: FormData) {
 		)
 		.bind(status, status, id)
 		.run();
+	if (previousStatus && previousStatus !== status) {
+		await recordRequirementStatusEvent(db, {
+			requirementId: id,
+			event: "status_changed",
+			fromStatus: previousStatus,
+			toStatus: status,
+			actor: REQUIREMENT_LOG_SCREEN_ACTOR,
+			actorKind: "screen",
+		});
+	}
 
 	revalidateAppsPage();
 }
@@ -750,6 +789,11 @@ export async function deleteAppRequirement(formData: FormData) {
 	await db.prepare("DELETE FROM app_requirements WHERE id = ?").bind(id).run();
 	await deleteRequirementImageFiles(imageKeys);
 	revalidateAppsPage();
+}
+
+export async function listAppRequirementStatusLog(): Promise<AppRequirementStatusLogEntry[]> {
+	const db = await getDb();
+	return listRequirementStatusLog(db);
 }
 
 export async function listAppRequirementImages(): Promise<AppRequirementImage[]> {

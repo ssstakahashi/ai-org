@@ -60,6 +60,7 @@ import {
 	putEmployees,
 	putIdea,
 	putRequirements,
+	listRequirementStatusLogForApi,
 	putTask,
 	putTestPlans,
 	putTestResult,
@@ -269,7 +270,21 @@ export async function handleApiV1(request: NextRequest, path: string[]): Promise
 		}
 		if (key === "PUT apps/requirements") {
 			denied(ROLE_WRITE);
-			return apiJson(await putRequirements(db, await readJson(request)), 200, requestId);
+			return apiJson(await putRequirements(db, await readJson(request), actor), 200, requestId);
+		}
+		if (
+			method === "GET" &&
+			path[0] === "apps" &&
+			path[1] === "requirements" &&
+			path[3] === "status-log" &&
+			path.length === 4
+		) {
+			denied(ROLE_READ);
+			return apiJson(
+				await listRequirementStatusLogForApi(db, decodeURIComponent(path[2] ?? "")),
+				200,
+				requestId,
+			);
 		}
 		if (
 			method === "GET" &&

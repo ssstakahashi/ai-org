@@ -64,7 +64,8 @@ OpenAPI / Swagger は無い。リポジトリ上の正本は `docs/api-rules.md`
 | `GET` / `PUT` | `/board/links` | reader / writer | 既存リンクを残して追加。VERSION を返す |
 | `GET` / `PUT` | `/employees` | reader / admin | 名簿。ID 維持 |
 | `GET` | `/apps/requirement-tags` | reader 以上 | 要件タグの一覧（`id` と `name` など）。`PUT /apps/requirements` の `tag_ids` に使う。「重要」「緊急」は優先度のタグ |
-| `GET` / `PUT` | `/apps/names`、`/apps/requirements` | reader / writer | アプリ名と要件。要件の `created_at` は記録日時、`completed_at` は完了日時（`done` のとき。状態が `done` になった時刻をサーバが入れる）。`GET` 各要件に `tag_ids`・`comment_count`・`image_count`（添付画像の枚数）。`PUT` で任意の `tag_ids`（タグ id またはタグ名の配列）を渡すと紐づけを置換。優先度は専用の項目を持たず、タグ「重要」「緊急」で表す（`tag_ids: ["緊急"]` のようにタグ名で指定でき、無ければ自動作成。置換なので既存のタグも並べて渡す）。画面では一覧カードに色付きバッジで出て、タグで絞り込める |
+| `GET` / `PUT` | `/apps/names`、`/apps/requirements` | reader / writer | アプリ名と要件。要件の `created_at` は記録日時、`completed_at` は完了日時（`done` のとき。状態が `done` になった時刻をサーバが入れる）。`status` は `draft` / `approved` / `considering`（検討中）/ `in_progress` / `done` / `cancelled`（それ以外は 400。省略時は `draft`）。`considering` は未対応（`draft`・`approved`・`in_progress`）に数えず、毎朝の要件チェックなど未対応の改修対象には含めない。`GET` 各要件に `tag_ids`・`comment_count`・`image_count`（添付画像の枚数）・`created_by`（追加した実行者）・`status_changed_by`・`status_changed_at`（最後にステータスを変えた実行者と日時（UTC）。履歴が無い過去分は `null`）。`PUT` で要件を追加・ステータスを変えると履歴に実行者を記録する（実行者は行の `actor`、無ければ本文全体の `actor`、無ければ API キー名。画面からの変更は「画面」）。`PUT` で任意の `tag_ids`（タグ id またはタグ名の配列）を渡すと紐づけを置換。優先度は専用の項目を持たず、タグ「重要」「緊急」で表す（`tag_ids: ["緊急"]` のようにタグ名で指定でき、無ければ自動作成。置換なので既存のタグも並べて渡す）。画面では一覧カードに色付きバッジで出て、タグで絞り込める |
+| `GET` | `/apps/requirements/{id}/status-log` | reader 以上 | 要件の実行履歴（古い順）。`{"entries":[{"id","requirement_id","event","from_status","to_status","actor","actor_kind","created_at"}],"total":n}`。`event` は `created`（追加）か `status_changed`（ステータス変更）、`actor_kind` は `screen`（画面）か `bot`。記録前の過去分は含まれない（空配列）。要件が無いときは `404` `not_found` |
 | `GET` / `POST` | `/apps/requirements/{id}/comments` | reader / writer | 要件コメント。本文 `body` は Markdown。`status=open` または `status=done` で絞り込み可。要件が無いときはレコード `not_found`。`POST` の `author_name`（または `author`）と `source` を省略すると API キー名。任意の `employee_id` |
 | `GET` / `POST` | `/apps/requirements/{id}/images` | reader / writer | 要件の添付画像（1 要件 10 枚まで、1 枚 8MB まで、PNG・JPEG・WebP。形式は先頭バイトで判定し、WebP 化はしない）。`POST` は `multipart/form-data` の `image`（ファイル、必須）と任意の `caption`（200 字まで）。`source` は API キー名が入る。`201` で `{"image":{…}}`。`GET` は `{"images":[…],"total":n,"max":10,"max_bytes":8388608}`（登録順）。画像の項目は `id`・`requirement_id`・`file_name`・`content_type`・`size_bytes`・`caption`・`source`・`created_at`・`file_path`。要件が無いときは `404` `not_found` |
 | `DELETE` | `/apps/requirements/{id}/images/{imageId}` | writer | 画像 1 枚を削除（DB の行とファイル）。`{"deleted":true,"id":"…"}`。画像が無い、または別の要件の画像のときは `404` `not_found` |
@@ -114,6 +115,22 @@ curl -X DELETE {{API_V1_BASE}}/x-posts/xpost_abc123 \
 
 # レスポンス例:
 # {"ok":true,"id":"xpost_abc123"}
+```
+
+### 要件の実行者・検討中の例
+
+```bash
+# ステータスを検討中にする（actor を省略すると API キー名で記録される）
+curl -sS -X PUT {{API_V1_BASE}}/apps/requirements \
+  -H "X-API-Key: YOUR_WRITER_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"id":"req_abc","app_name_id":"app_xyz","title":"…","body":"…","status":"considering","actor":"開発AI"}'
+
+# 実行履歴
+curl -sS -H "X-API-Key: YOUR_READER_KEY" \
+  "{{API_V1_BASE}}/apps/requirements/req_abc/status-log"
+
+# {"entries":[{"id":"rlog_...","requirement_id":"req_abc","event":"status_changed","from_status":"approved","to_status":"considering","actor":"開発AI","actor_kind":"bot","created_at":"2026-12-07 12:00:00"}],"total":1}
 ```
 
 ### 要件コメントの例

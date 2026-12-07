@@ -17,6 +17,7 @@
 	--status-scheduled: #b45309;
 	--status-done: #1e5a4a;
 	--status-failed: #9b3d32;
+	--status-considering: #6d4fa3;
 	--page-padding-inline: 1rem;
 	--page-content-width: calc(100vw - 2 * var(--page-padding-inline));
 	--app-topnav-height: 3.5rem;
@@ -1079,6 +1080,13 @@ a.logout-button:hover {
 	background: color-mix(in srgb, var(--status-approved) 14%, white);
 }
 
+.field-grid .status-option.status-considering,
+.status-options .status-option.status-considering {
+	color: var(--status-considering);
+	border-color: color-mix(in srgb, var(--status-considering) 40%, var(--line));
+	background: color-mix(in srgb, var(--status-considering) 14%, white);
+}
+
 .field-grid .status-option.status-scheduled,
 .status-options .status-option.status-scheduled {
 	color: var(--status-scheduled);
@@ -1118,6 +1126,14 @@ a.logout-button:hover {
 	color: #fff;
 	background: var(--status-approved);
 	border-color: var(--status-approved);
+	font-weight: 600;
+}
+
+.field-grid .status-option.status-considering:has(input:checked),
+.status-options .status-option.status-considering:has(input:checked) {
+	color: #fff;
+	background: var(--status-considering);
+	border-color: var(--status-considering);
 	font-weight: 600;
 }
 
@@ -1777,6 +1793,13 @@ a.logout-button:hover {
 	color: #fff;
 	background: var(--status-approved);
 	border-color: var(--status-approved);
+	font-weight: 600;
+}
+
+.requirement-item-status .status-option.status-considering.is-current {
+	color: #fff;
+	background: var(--status-considering);
+	border-color: var(--status-considering);
 	font-weight: 600;
 }
 
@@ -5070,4 +5093,34 @@ a.automation-link:hover {
 
 .requirement-priority-option.is-urgent {
 	color: #b91c1c;
+}
+
+.requirement-item-executor {
+	margin: 0;
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+
+.requirement-status-history h4 {
+	margin: 0 0 0.35rem;
+	font-size: 0.9rem;
+}
+
+.requirement-status-history ul {
+	margin: 0;
+	padding-left: 1.1rem;
+	font-size: 0.85rem;
+}
+
+.requirement-status-history-kind {
+	margin-left: 0.35rem;
+	padding: 0 0.35rem;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	color: var(--muted);
+	font-size: 0.7rem;
+}
+
+.requirement-status-history-before {
+	color: var(--muted);
 }

@@ -3,27 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { updateAppRequirementStatus } from "@/app/actions";
-import { StatusIcon } from "@/components/StatusIcon";
+import { StatusIcon, type StatusIconKind } from "@/components/StatusIcon";
 import { recoverFromStaleServerAction } from "@/lib/server-action-client";
 import {
 	APP_REQUIREMENT_STATUS_LABEL,
 	APP_REQUIREMENT_STATUS_OPTIONS,
 	type AppRequirementStatus,
 	type AppRequirementWithApp,
-	type TaskStatus,
 } from "@/lib/types";
 
 const STATUS_STYLE_CLASS: Record<AppRequirementStatus, string> = {
 	draft: "status-draft",
 	approved: "status-approved",
+	considering: "status-considering",
 	in_progress: "status-scheduled",
 	done: "status-done",
 	cancelled: "status-failed",
 };
 
-const STATUS_ICON: Record<AppRequirementStatus, TaskStatus> = {
+const STATUS_ICON: Record<AppRequirementStatus, StatusIconKind> = {
 	draft: "draft",
 	approved: "approved",
+	considering: "considering",
 	in_progress: "scheduled",
 	done: "done",
 	cancelled: "failed",

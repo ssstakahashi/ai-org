@@ -2,6 +2,7 @@ import {
 	listAppNames,
 	listAppRequirementComments,
 	listAppRequirementImages,
+	listAppRequirementStatusLog,
 	listAppRequirements,
 	listApps,
 	listAppTestResults,
@@ -34,6 +35,7 @@ export default async function AppRequirementsPage() {
 		comments,
 		employees,
 		images,
+		statusLog,
 	] =
 		await Promise.all([
 			listAppNames(),
@@ -44,6 +46,7 @@ export default async function AppRequirementsPage() {
 			listAppRequirementComments(),
 			listEmployees(),
 			listAppRequirementImages(),
+			listAppRequirementStatusLog(),
 		]);
 
 	const appEntryByAppNameId: Record<string, AppEntry> = {};
@@ -60,6 +63,7 @@ export default async function AppRequirementsPage() {
 			requirements={requirements}
 			comments={comments}
 			images={images}
+			statusLog={statusLog}
 			employees={employees}
 			testResults={testResults}
 			tags={tags}

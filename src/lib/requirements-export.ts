@@ -252,6 +252,7 @@ export function parseExportStatus(raw: string | null): AppRequirementStatus | nu
 	if (
 		value === "draft" ||
 		value === "approved" ||
+		value === "considering" ||
 		value === "in_progress" ||
 		value === "done" ||
 		value === "cancelled"
