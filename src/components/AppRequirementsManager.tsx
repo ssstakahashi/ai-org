@@ -38,6 +38,7 @@ import {
 	AppTestResultOutcomeField,
 } from "@/components/AppTestResultOutcomeField";
 import { AppRequirementComments } from "@/components/AppRequirementComments";
+import { DevPolicyLegend, devPolicyFrameStyle } from "@/components/DevPolicyLegend";
 import { MarkdownPreview } from "@/components/MarkdownPreview";
 import { StatusIcon, type StatusIconKind } from "@/components/StatusIcon";
 import {
@@ -52,6 +53,9 @@ import {
 	APP_REQUIREMENT_STATUS_LABEL,
 	APP_REQUIREMENT_STATUS_OPTIONS,
 	formatMasterLabel,
+	DEV_POLICY_KIND_LABEL,
+	getDevPolicyKind,
+	getDevPolicyKindMeta,
 	getDevPolicyMeta,
 	APP_TEST_RESULT_OUTCOME_LABEL,
 	type AppEntry,
@@ -660,9 +664,12 @@ export function AppRequirementsManager({
 		return counts;
 	}, [orderedItems]);
 
+	// 選んでいる App の要件のうち、完了・取消を除いた（検討中は含める）重要・緊急の件数。
+	// 状態フィルタや優先度フィルタの選択状態には左右されない（フィルタ自体のボタン表示にも使う）。
 	const priorityCounts = useMemo(() => {
 		const counts: Record<PriorityTagName, number> = { 重要: 0, 緊急: 0 };
 		for (const item of orderedItems) {
+			if (item.status === "done" || item.status === "cancelled") continue;
 			for (const name of splitPriorityTags(item.tags).priority) counts[name] += 1;
 		}
 		return counts;
@@ -1023,9 +1030,34 @@ export function AppRequirementsManager({
 						) : null}
 					</h2>
 					{selectedApp ? (
-						<button type="button" className="primary" onClick={openCreateDialog}>
-							新規登録
-						</button>
+						<div className="requirement-head-actions">
+							<div
+								className="requirement-priority-summary"
+								role="group"
+								aria-label="未完了の重要・緊急の件数（押すと絞り込み）"
+								title="完了・取消を除いた件数（検討中は含む）。押すとそのタグで絞り込みます"
+							>
+								<span className="requirement-priority-summary-label">
+									未完了（完了・取消を除く）
+								</span>
+								{PRIORITY_TAG_NAMES.map((name) => (
+									<button
+										key={name}
+										type="button"
+										className={`requirement-priority-toggle ${PRIORITY_CLASS[name]}${
+											priorityFilter.has(name) ? " is-on" : ""
+										}`}
+										aria-pressed={priorityFilter.has(name)}
+										onClick={() => togglePriorityFilter(name)}
+									>
+										{name} {priorityCounts[name]}
+									</button>
+								))}
+							</div>
+							<button type="button" className="primary" onClick={openCreateDialog}>
+								新規登録
+							</button>
+						</div>
 					) : null}
 				</div>
 				<p className="panel-lede">
@@ -1166,6 +1198,7 @@ export function AppRequirementsManager({
 									表示する App がありません。絞り込みを変更してください。
 								</p>
 							) : null}
+							<DevPolicyLegend />
 							<ul
 								className="requirement-app-list"
 								role="tablist"
@@ -1181,6 +1214,8 @@ export function AppRequirementsManager({
 									const devPolicyMeta = devPolicy
 										? getDevPolicyMeta(devPolicy)
 										: null;
+									const policyKind = getDevPolicyKind(devPolicy);
+									const policyFrameMeta = getDevPolicyKindMeta(policyKind);
 									const detailExpanded = expandedAppDetailIds.has(app.id);
 									const isDragging = draggingAppId === app.id;
 									const isDropTarget =
@@ -1190,6 +1225,7 @@ export function AppRequirementsManager({
 											key={app.id}
 											className={[
 												"requirement-app-item",
+												policyKind === "unset" ? "is-policy-unset" : "",
 												active ? "active" : "",
 												isDragging ? "is-dragging" : "",
 												isDropTarget ? "is-drop-target" : "",
@@ -1197,6 +1233,8 @@ export function AppRequirementsManager({
 											]
 												.filter(Boolean)
 												.join(" ")}
+											style={devPolicyFrameStyle(policyFrameMeta)}
+											title={`開発方針: ${DEV_POLICY_KIND_LABEL[policyKind]}`}
 											onDragOver={(event) => onAppDragOver(event, app.id)}
 											onDrop={(event) => void onAppDrop(event, app.id)}
 											onDragLeave={() => {
@@ -1334,25 +1372,6 @@ export function AppRequirementsManager({
 													</button>
 												);
 											})}
-										</div>
-										<div
-											className="requirement-list-status-filter"
-											role="group"
-											aria-label="優先度で絞り込み"
-										>
-											{PRIORITY_TAG_NAMES.map((name) => (
-												<button
-													key={name}
-													type="button"
-													className={`requirement-priority-toggle ${PRIORITY_CLASS[name]}${
-														priorityFilter.has(name) ? " is-on" : ""
-													}`}
-													aria-pressed={priorityFilter.has(name)}
-													onClick={() => togglePriorityFilter(name)}
-												>
-													{name} {priorityCounts[name]}
-												</button>
-											))}
 										</div>
 										{statusFilter.size > 0 || priorityFilter.size > 0 ? (
 											<button type="button" onClick={clearStatusFilter}>

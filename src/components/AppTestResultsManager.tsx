@@ -24,6 +24,7 @@ import {
 	AppTestResultOutcomeField,
 } from "@/components/AppTestResultOutcomeField";
 import { AppTestResultOutcomeButtons } from "@/components/AppTestResultOutcomeButtons";
+import { DevPolicyLegend, devPolicyFrameStyle } from "@/components/DevPolicyLegend";
 import { MarkdownPreview } from "@/components/MarkdownPreview";
 import { StatusIcon } from "@/components/StatusIcon";
 import type { AppListSort } from "@/lib/app-requirements-prefs";
@@ -41,12 +42,17 @@ import {
 	type AppTestPlanWithApp,
 	type AppTestResultOutcome,
 	type AppTestResultWithApp,
+	DEV_POLICY_KIND_LABEL,
+	getDevPolicyKind,
+	getDevPolicyKindMeta,
 } from "@/lib/types";
 
 type Props = {
 	appNames: AppName[];
 	testPlans: AppTestPlanWithApp[];
 	testResults: AppTestResultWithApp[];
+	/** App 名 id → 開発方針（一覧の枠色用。未設定は空文字） */
+	devPolicyByAppNameId: Record<string, string>;
 };
 
 function formatRecordedAt(value: string): string {
@@ -109,6 +115,7 @@ export function AppTestResultsManager({
 	appNames,
 	testPlans,
 	testResults,
+	devPolicyByAppNameId,
 }: Props) {
 	const router = useRouter();
 	const createDialogRef = useRef<HTMLDialogElement>(null);
@@ -658,6 +665,7 @@ export function AppTestResultsManager({
 									表示する App がありません。絞り込みを変更してください。
 								</p>
 							) : null}
+							<DevPolicyLegend />
 							<ul
 								className="requirement-app-list"
 								role="tablist"
@@ -666,6 +674,10 @@ export function AppTestResultsManager({
 								{displayedApps.map((app) => {
 									const active = app.id === selectedAppId;
 									const count = resultCounts.get(app.id) ?? 0;
+									const policyKind = getDevPolicyKind(
+										devPolicyByAppNameId[app.id],
+									);
+									const policyMeta = getDevPolicyKindMeta(policyKind);
 									const isDragging = draggingAppId === app.id;
 									const isDropTarget =
 										dropTargetAppId === app.id && draggingAppId !== app.id;
@@ -674,6 +686,7 @@ export function AppTestResultsManager({
 											key={app.id}
 											className={[
 												"requirement-app-item",
+												policyKind === "unset" ? "is-policy-unset" : "",
 												active ? "active" : "",
 												isDragging ? "is-dragging" : "",
 												isDropTarget ? "is-drop-target" : "",
@@ -681,6 +694,8 @@ export function AppTestResultsManager({
 											]
 												.filter(Boolean)
 												.join(" ")}
+											style={devPolicyFrameStyle(policyMeta)}
+											title={`開発方針: ${DEV_POLICY_KIND_LABEL[policyKind]}`}
 											onDragOver={(event) => onAppDragOver(event, app.id)}
 											onDrop={(event) => void onAppDrop(event, app.id)}
 											onDragLeave={() => {

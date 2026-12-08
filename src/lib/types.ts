@@ -651,11 +651,59 @@ export const DEV_POLICY_META: Record<DevPolicyOption, DevPolicyMeta> = {
 	削除: { icon: "×", color: "#991b1b", background: "#fee2e2" },
 };
 
+/** 開発方針が定番以外（自由入力）のときの色 */
+export const DEV_POLICY_OTHER_META: DevPolicyMeta = {
+	icon: "○",
+	color: "#64748b",
+	background: "#f1f5f9",
+};
+
+/** 開発方針が未設定のときの色 */
+export const DEV_POLICY_UNSET_META: DevPolicyMeta = {
+	icon: "–",
+	color: "#94a3b8",
+	background: "#ffffff",
+};
+
 export function getDevPolicyMeta(value: string): DevPolicyMeta {
 	if ((DEV_POLICY_OPTIONS as readonly string[]).includes(value)) {
 		return DEV_POLICY_META[value as DevPolicyOption];
 	}
-	return { icon: "○", color: "#64748b", background: "#f1f5f9" };
+	return DEV_POLICY_OTHER_META;
+}
+
+export type DevPolicyKind = DevPolicyOption | "unset" | "other";
+
+/** App 一覧の枠色・凡例用。優先・継続・保留・停止・削除・未設定・その他に分ける */
+export function getDevPolicyKind(value: string | null | undefined): DevPolicyKind {
+	const trimmed = String(value ?? "").trim();
+	if (!trimmed) return "unset";
+	if ((DEV_POLICY_OPTIONS as readonly string[]).includes(trimmed)) {
+		return trimmed as DevPolicyOption;
+	}
+	return "other";
+}
+
+export const DEV_POLICY_KIND_LABEL: Record<DevPolicyKind, string> = {
+	優先: "優先",
+	継続: "継続",
+	保留: "保留",
+	停止: "停止",
+	削除: "削除",
+	unset: "未設定",
+	other: "その他",
+};
+
+export const DEV_POLICY_KINDS: readonly DevPolicyKind[] = [
+	...DEV_POLICY_OPTIONS,
+	"unset",
+	"other",
+];
+
+export function getDevPolicyKindMeta(kind: DevPolicyKind): DevPolicyMeta {
+	if (kind === "unset") return DEV_POLICY_UNSET_META;
+	if (kind === "other") return DEV_POLICY_OTHER_META;
+	return DEV_POLICY_META[kind];
 }
 
 /** アプリ名・グループ・AppType マスタで選べるアイコン */

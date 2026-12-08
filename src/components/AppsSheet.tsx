@@ -18,8 +18,11 @@ import {
 	updateApp,
 } from "@/app/actions";
 import { masterTintStyle, valueChipStyle } from "@/lib/colors";
+import { devPolicyFrameStyle } from "@/components/DevPolicyLegend";
 import {
 	DEV_POLICY_OPTIONS,
+	DEV_POLICY_OTHER_META,
+	DEV_POLICY_UNSET_META,
 	formatMasterLabel,
 	getDevPolicyMeta,
 	type AppEntry,
@@ -228,6 +231,7 @@ function DevPolicyField({
 			<button
 				type="button"
 				className={`dev-policy-button dev-policy-button-unset${unset ? " is-current" : ""}`}
+				style={devPolicyFrameStyle(DEV_POLICY_UNSET_META)}
 				aria-pressed={unset}
 				onClick={() => choose("")}
 			>
@@ -241,12 +245,7 @@ function DevPolicyField({
 						key={option}
 						type="button"
 						className={`dev-policy-button${active ? " is-current" : ""}`}
-						style={
-							{
-								"--dev-policy-color": meta.color,
-								"--dev-policy-bg": meta.background,
-							} as CSSProperties
-						}
+						style={devPolicyFrameStyle(meta)}
 						aria-pressed={active}
 						onClick={() => choose(option)}
 					>
@@ -260,6 +259,7 @@ function DevPolicyField({
 			<button
 				type="button"
 				className={`dev-policy-button dev-policy-button-other${otherOpen ? " is-current" : ""}`}
+				style={devPolicyFrameStyle(DEV_POLICY_OTHER_META)}
 				aria-pressed={otherOpen}
 				onClick={openOther}
 			>
