@@ -5223,3 +5223,137 @@ a.automation-link:hover {
 .dev-policy-legend-item.is-policy-unset .dev-policy-legend-swatch {
 	border-style: dashed;
 }
+
+.wa-period .task-actions {
+	align-items: center;
+}
+
+.wa-period-label {
+	color: var(--muted);
+	font-size: 0.85rem;
+}
+
+.wa-metrics {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.wa-metric {
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: #fff;
+}
+
+.wa-metric-label {
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+
+.wa-metric-value {
+	font-size: 1.4rem;
+	font-weight: 700;
+}
+
+.wa-metric-sub {
+	color: var(--muted);
+	font-size: 0.8rem;
+}
+
+.wa-change {
+	font-weight: 600;
+}
+
+.wa-change.is-up {
+	color: #166534;
+}
+
+.wa-change.is-down {
+	color: #b91c1c;
+}
+
+.wa-change.is-flat {
+	color: var(--muted);
+	font-weight: 500;
+}
+
+.wa-block {
+	margin-top: 1rem;
+	min-width: 0;
+}
+
+.wa-h3 {
+	margin: 0 0 0.5rem;
+	font-size: 1rem;
+}
+
+.wa-h4 {
+	margin: 0 0 0.4rem;
+	font-size: 0.9rem;
+}
+
+.wa-muted {
+	margin: 0.25rem 0 0.5rem;
+	color: var(--muted);
+	font-size: 0.82rem;
+}
+
+.wa-table td,
+.wa-table th {
+	font-size: 0.85rem;
+}
+
+.wa-path {
+	word-break: break-all;
+}
+
+.wa-grid-2 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+	gap: 1rem;
+}
+
+.wa-grid-3 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 1rem;
+}
+
+.wa-attention,
+.wa-suggestions {
+	margin: 0;
+	padding-left: 1.2rem;
+	font-size: 0.9rem;
+}
+
+.wa-attention li,
+.wa-suggestions li {
+	margin-bottom: 0.3rem;
+}
+
+.wa-attention-kind {
+	display: inline-block;
+	margin: 0 0.4rem;
+	padding: 0 0.4rem;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	font-size: 0.72rem;
+}
+
+.wa-tabs {
+	margin: 0 0 1rem;
+}
+
+.wa-bar {
+	height: 0.5rem;
+	border-radius: 999px;
+	background: var(--border);
+	overflow: hidden;
+}
+
+.wa-bar > div {
+	height: 100%;
+	background: var(--accent, #2563eb);
+}

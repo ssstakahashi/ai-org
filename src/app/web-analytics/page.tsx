@@ -1,15 +1,21 @@
 import { AppHeader } from "@/components/AppHeader";
-import { WebAnalyticsPanel } from "@/components/WebAnalyticsPanel";
+import {
+	WebAnalyticsDomain,
+	WebAnalyticsSummary,
+	WebAnalyticsTabs,
+} from "@/components/WebAnalyticsInsights";
 import { getBoundEnv } from "@/lib/db";
 import {
 	CloudflareAnalyticsApiError,
 	CloudflareAnalyticsConfigError,
 	fetchWebAnalyticsSnapshot,
 } from "@/lib/cloudflare-analytics";
+import { fetchWebAnalyticsInsights } from "@/lib/web-analytics-insights";
+import { formatInAppTz } from "@/lib/timezone";
 
 export const dynamic = "force-dynamic";
 
-type SearchParams = Promise<{ days?: string }>;
+type SearchParams = Promise<{ days?: string; zone?: string }>;
 
 function parseRangeDays(raw: string | undefined): number {
 	const parsed = Number(raw);
@@ -28,9 +34,15 @@ export default async function WebAnalyticsPage({
 
 	let error: string | null = null;
 	let snapshot = null;
+	let insights = null;
 
 	try {
 		snapshot = await fetchWebAnalyticsSnapshot(env, { rangeDays });
+		insights = await fetchWebAnalyticsInsights(
+			env,
+			snapshot.zones.map((report) => report.zone),
+			rangeDays,
+		);
 	} catch (caught) {
 		if (
 			caught instanceof CloudflareAnalyticsConfigError ||
@@ -43,32 +55,45 @@ export default async function WebAnalyticsPage({
 		}
 	}
 
+	const zones = insights?.zones ?? [];
+	const selected =
+		zones.find((zone) => zone.zone.name === params.zone) ?? zones[0] ?? null;
+	const fetchedLabel = snapshot
+		? formatInAppTz(snapshot.fetchedAt, {
+				year: "numeric",
+				month: "2-digit",
+				day: "2-digit",
+				hour: "2-digit",
+				minute: "2-digit",
+			})
+		: "";
+
 	return (
 		<main className="page page-wide">
 			<AppHeader
 				title="Web分析"
-				lede="Cloudflare ゾーンの HTTP トラフィック（リクエスト・ページビュー・転送量）と、HTML パス別の上位アクセスを一覧します。"
+				lede="Cloudflare の HTTP トラフィックを、全ドメインのまとめとドメインごとのタブで見ます。次の改善の候補は、取得できたデータから機械的に出しています。"
 			/>
 
-			<section className="panel">
-				<h2>表示期間</h2>
+			<section className="panel wa-period">
 				<div className="task-actions" style={{ flexWrap: "wrap" }}>
+					<span className="wa-period-label">表示期間</span>
 					{([7, 14, 28] as const).map((days) => (
 						<a
 							key={days}
-							href={`/web-analytics?days=${days}`}
+							href={`/web-analytics?days=${days}${
+								selected ? `&zone=${encodeURIComponent(selected.zone.name)}` : ""
+							}`}
 							className={rangeDays === days ? "button primary" : "button"}
 							aria-current={rangeDays === days ? "page" : undefined}
 						>
 							直近{days}日
 						</a>
 					))}
+					{fetchedLabel ? (
+						<span className="wa-period-label">取得: {fetchedLabel}（日本時間の暦日）</span>
+					) : null}
 				</div>
-				<p style={{ margin: "0.75rem 0 0", fontSize: "0.85rem", color: "var(--muted)" }}>
-					対象ゾーンはアカウント内の active ゾーンです。ゾーン（apex）の絞り込みは{" "}
-					<code>CF_ANALYTICS_ZONE_NAMES</code>、HTTP ホスト名（サブドメイン・カスタムホスト名）の絞り込みは{" "}
-					<code>CF_ANALYTICS_HTTP_HOSTS</code>（いずれもカンマ区切り）です。
-				</p>
 			</section>
 
 			{error ? (
@@ -81,8 +106,16 @@ export default async function WebAnalyticsPage({
 						に対象ゾーン（または All zones）を含めてください。文字起こし用のトークンとは別です。
 					</p>
 				</section>
-			) : snapshot ? (
-				<WebAnalyticsPanel snapshot={snapshot} />
+			) : insights && selected ? (
+				<>
+					<WebAnalyticsSummary insights={insights} rangeDays={rangeDays} />
+					<WebAnalyticsTabs
+						insights={insights}
+						rangeDays={rangeDays}
+						selectedZone={selected.zone.name}
+					/>
+					<WebAnalyticsDomain insights={selected} rangeDays={rangeDays} />
+				</>
 			) : null}
 		</main>
 	);
