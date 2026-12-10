@@ -299,6 +299,18 @@ export const AUTOMATIONS: AutomationEntry[] = [
 		source: LOCAL_AUTOMATION_SOURCE,
 	},
 	{
+		id: "web-analytics-daily-cron",
+		name: "Web分析の日次蓄積",
+		runner: "program",
+		status: "active",
+		trigger: "systemd timer（毎日 09:30 JST）",
+		summary:
+			"Cloudflare の日次集計（合計・ステータス・国・ブラウザ）と、約 31 日で消えるページ別・エラー・ホスト・端末を UTC 日ごとに PostgreSQL へ upsert する。直近 3 日は毎回取り直し、抜けた日は自動で埋める。",
+		location: "scripts/run-cron.ts web-analytics → runWebAnalyticsCron → runWebAnalyticsIngest",
+		href: "/web-analytics",
+		source: LOCAL_AUTOMATION_SOURCE,
+	},
+	{
 		id: "google-tasks-sync-ui",
 		name: "Google Tasks と業務台帳を同期",
 		runner: "manual",

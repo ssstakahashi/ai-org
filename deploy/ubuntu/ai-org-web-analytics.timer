@@ -1,0 +1,10 @@
+[Unit]
+Description=ai-org Web analytics daily ingest at 09:30 JST
+
+[Timer]
+OnCalendar=*-*-* 09:30:00 Asia/Tokyo
+Persistent=true
+Unit=ai-org-web-analytics.service
+
+[Install]
+WantedBy=timers.target

@@ -4,6 +4,7 @@ import {
 	isGoogleTasksSyncConfigured,
 	syncGoogleTasks,
 } from "@/lib/google-tasks-sync";
+import { runWebAnalyticsIngest } from "@/lib/web-analytics-ingest";
 
 /**
  * @automation
@@ -92,5 +93,67 @@ export async function runGoogleTasksCron() {
 			finishedAt: new Date().toISOString(),
 			error: message,
 		});
+	}
+}
+
+/**
+ * @automation
+ * id: web-analytics-daily-cron
+ * name: Web分析の日次蓄積
+ * runner: program
+ * status: active
+ * trigger: systemd timer（毎日 09:30 JST、Persistent）
+ * summary: Cloudflare の日次集計（合計・ステータス・国・ブラウザ）と、約 31 日で消えるページ別・エラー・ホスト・端末を UTC 日ごとに PostgreSQL へ upsert する。直近 3 日は毎回取り直し、抜けた日は自動で埋める。
+ * location: scripts/run-cron.ts web-analytics → runWebAnalyticsCron → runWebAnalyticsIngest
+ * href: /web-analytics
+ */
+export async function runWebAnalyticsCron(options: { backfill?: boolean } = {}): Promise<boolean> {
+	const env = await getBoundEnv();
+	const startedAt = new Date().toISOString();
+	try {
+		const result = await runWebAnalyticsIngest(env, { backfill: options.backfill });
+		const errors = result.zones.flatMap((zone) => zone.errors.map((error) => `${zone.zone}: ${error}`));
+		for (const zone of result.zones) {
+			console.log(
+				`web-analytics ${zone.zone}: daily ${zone.dailyRows} rows ${
+					zone.dailyRange ? `${zone.dailyRange.since}..${zone.dailyRange.until}` : "(none)"
+				}, detail ${zone.detailDays} days${
+					zone.truncatedDays.length ? `, truncated ${zone.truncatedDays.join(",")}` : ""
+				}${zone.errors.length ? `, errors ${zone.errors.length}` : ""}`,
+			);
+		}
+		await recordAutomationRun(env.DB, {
+			source: LOCAL_SOURCE,
+			automationId: "web-analytics-daily-cron",
+			ok: result.ok,
+			startedAt,
+			finishedAt: new Date().toISOString(),
+			error: errors.join("; ").slice(0, 2000) || null,
+			meta: {
+				backfill: options.backfill ?? false,
+				today: result.today,
+				zones: result.zones.map((zone) => ({
+					zone: zone.zone,
+					dailyRows: zone.dailyRows,
+					dailyRange: zone.dailyRange,
+					detailDays: zone.detailDays,
+					truncatedDays: zone.truncatedDays,
+					errors: zone.errors.length,
+				})),
+			},
+		});
+		return result.ok;
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		console.error("web-analytics-daily-cron failed", error);
+		await recordAutomationRun(env.DB, {
+			source: LOCAL_SOURCE,
+			automationId: "web-analytics-daily-cron",
+			ok: false,
+			startedAt,
+			finishedAt: new Date().toISOString(),
+			error: message,
+		});
+		return false;
 	}
 }

@@ -8,9 +8,8 @@ import { getBoundEnv } from "@/lib/db";
 import {
 	CloudflareAnalyticsApiError,
 	CloudflareAnalyticsConfigError,
-	fetchWebAnalyticsSnapshot,
 } from "@/lib/cloudflare-analytics";
-import { fetchWebAnalyticsInsights } from "@/lib/web-analytics-insights";
+import { fetchWebAnalyticsInsightsHybrid } from "@/lib/web-analytics-hybrid";
 import { formatInAppTz } from "@/lib/timezone";
 
 export const dynamic = "force-dynamic";
@@ -19,9 +18,17 @@ type SearchParams = Promise<{ days?: string; zone?: string }>;
 
 function parseRangeDays(raw: string | undefined): number {
 	const parsed = Number(raw);
-	if (parsed === 7 || parsed === 14 || parsed === 28) return parsed;
+	if (RANGE_OPTIONS.some((option) => option.days === parsed)) return parsed;
 	return 28;
 }
+
+const RANGE_OPTIONS = [
+	{ days: 7, label: "直近7日" },
+	{ days: 14, label: "直近14日" },
+	{ days: 28, label: "直近28日" },
+	{ days: 90, label: "直近90日" },
+	{ days: 365, label: "直近1年" },
+] as const;
 
 export default async function WebAnalyticsPage({
 	searchParams,
@@ -33,16 +40,10 @@ export default async function WebAnalyticsPage({
 	const env = await getBoundEnv();
 
 	let error: string | null = null;
-	let snapshot = null;
 	let insights = null;
 
 	try {
-		snapshot = await fetchWebAnalyticsSnapshot(env, { rangeDays });
-		insights = await fetchWebAnalyticsInsights(
-			env,
-			snapshot.zones.map((report) => report.zone),
-			rangeDays,
-		);
+		insights = await fetchWebAnalyticsInsightsHybrid(env, rangeDays);
 	} catch (caught) {
 		if (
 			caught instanceof CloudflareAnalyticsConfigError ||
@@ -58,8 +59,8 @@ export default async function WebAnalyticsPage({
 	const zones = insights?.zones ?? [];
 	const selected =
 		zones.find((zone) => zone.zone.name === params.zone) ?? zones[0] ?? null;
-	const fetchedLabel = snapshot
-		? formatInAppTz(snapshot.fetchedAt, {
+	const fetchedLabel = insights
+		? formatInAppTz(insights.fetchedAt, {
 				year: "numeric",
 				month: "2-digit",
 				day: "2-digit",
@@ -72,13 +73,13 @@ export default async function WebAnalyticsPage({
 		<main className="page page-wide">
 			<AppHeader
 				title="Web分析"
-				lede="Cloudflare の HTTP トラフィックを、全ドメインのまとめとドメインごとのタブで見ます。次の改善の候補は、取得できたデータから機械的に出しています。"
+				lede="Cloudflare の HTTP トラフィックを、全ドメインのまとめとドメインごとのタブで見ます。過去の日は毎日 09:30（日本時間）に蓄積したデータ、今日の分は Cloudflare から直接取得しています。次の改善の候補は、データから機械的に出しています。"
 			/>
 
 			<section className="panel wa-period">
 				<div className="task-actions" style={{ flexWrap: "wrap" }}>
 					<span className="wa-period-label">表示期間</span>
-					{([7, 14, 28] as const).map((days) => (
+					{RANGE_OPTIONS.map(({ days, label }) => (
 						<a
 							key={days}
 							href={`/web-analytics?days=${days}${
@@ -87,11 +88,13 @@ export default async function WebAnalyticsPage({
 							className={rangeDays === days ? "button primary" : "button"}
 							aria-current={rangeDays === days ? "page" : undefined}
 						>
-							直近{days}日
+							{label}
 						</a>
 					))}
 					{fetchedLabel ? (
-						<span className="wa-period-label">取得: {fetchedLabel}（日本時間の暦日）</span>
+						<span className="wa-period-label">
+							取得: {fetchedLabel}（日本時間）／ 集計の区切りは日付(UTC)。今日(UTC)の分は途中経過
+						</span>
 					) : null}
 				</div>
 			</section>

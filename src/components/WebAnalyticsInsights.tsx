@@ -157,7 +157,7 @@ function comparisonLabel(insights: CfZoneInsights): string {
 		return `今期 ${comparison.current.since}〜${comparison.current.until} と 前期 ${comparison.previous.since}〜${comparison.previous.until} の比較`;
 	}
 	if (comparison.mode === "halves") {
-		return `期間の後半 ${comparison.current.since}〜${comparison.current.until} と 前半 ${comparison.previous.since}〜${comparison.previous.until} の比較（前期ぶんのページ別データは Cloudflare の保持期間外）`;
+		return `期間の後半 ${comparison.current.since}〜${comparison.current.until} と 前半 ${comparison.previous.since}〜${comparison.previous.until} の比較（前期ぶんのページ別データが無いため）`;
 	}
 	return "比較できるページ別データがありません";
 }
@@ -200,7 +200,7 @@ function BreakdownTable({ title, rows }: { title: string; rows: CfBreakdownRow[]
 								<td>{row.label}</td>
 								<td>{formatCount(row.requests)}</td>
 								<td>{formatRatio(ratio(row.requests, total))}</td>
-								<td>{formatCount(row.visits)}</td>
+								<td>{row.visits === null ? "—" : formatCount(row.visits)}</td>
 							</tr>
 						))}
 					</tbody>
@@ -481,6 +481,13 @@ export function WebAnalyticsDomain({
 				<div className="panel-head">
 					<h2>{insights.zone.name}</h2>
 				</div>
+				{insights.notes.length > 0 ? (
+					<ul className="wa-muted" style={{ margin: "0 0 0.75rem", paddingLeft: "1.2rem" }}>
+						{insights.notes.map((note) => (
+							<li key={note}>{note}</li>
+						))}
+					</ul>
+				) : null}
 				<div className="wa-metrics">
 					<MetricCard
 						label={`直近 ${rangeDays} 日 リクエスト`}
@@ -615,19 +622,26 @@ export function WebAnalyticsDomain({
 					<BreakdownTable title="国別" rows={insights.countries} />
 				</div>
 				<p className="wa-muted">
-					参照元（どこから来たか）は、この Cloudflare のプランでは取得できないため表示していません。端末別・国別・ホスト名別は、サンプリングされたデータです。
+					参照元（どこから来たか）は、この Cloudflare のプランでは取得できないため表示していません。
+					{insights.source === "stored"
+						? "端末別・ホスト名別はサンプリングされたデータ（人のアクセスのみ）、国別は日次集計の全リクエストです（訪問数は無し）。"
+						: "端末別・国別・ホスト名別は、サンプリングされたデータです。"}
 				</p>
 			</section>
 
 			<section className="panel">
-				<h3 className="wa-h3">日別の推移</h3>
+				<details open={insights.days.length <= 31}>
+				<summary className="wa-h3" style={{ cursor: "pointer" }}>
+					日別の推移（{insights.days.length} 日、日付は UTC。最終行の今日は途中経過）
+				</summary>
 				<div className="apps-sheet-scroll">
 					<table className="apps-sheet-table x-schedule-table wa-table">
 						<thead>
 							<tr>
-								<th>日付</th>
+								<th>日付(UTC)</th>
 								<th>リクエスト</th>
 								<th>ページビュー</th>
+								<th>ユニーク訪問者</th>
 								<th>4xx</th>
 								<th>5xx</th>
 								<th style={{ minWidth: "8rem" }}>リクエスト推移</th>
@@ -636,7 +650,7 @@ export function WebAnalyticsDomain({
 						<tbody>
 							{insights.days.length === 0 ? (
 								<tr>
-									<td colSpan={6}>この期間のデータはありません。</td>
+									<td colSpan={7}>この期間のデータはありません。</td>
 								</tr>
 							) : (
 								insights.days.map((day) => (
@@ -644,6 +658,7 @@ export function WebAnalyticsDomain({
 										<td className="when">{day.date}</td>
 										<td>{formatCount(day.requests)}</td>
 										<td>{formatCount(day.pageViews)}</td>
+										<td>{day.uniques === undefined ? "—" : formatCount(day.uniques)}</td>
 										<td>{formatCount(day.clientError)}</td>
 										<td>{formatCount(day.serverError)}</td>
 										<td>
@@ -661,6 +676,7 @@ export function WebAnalyticsDomain({
 						</tbody>
 					</table>
 				</div>
+				</details>
 			</section>
 		</>
 	);

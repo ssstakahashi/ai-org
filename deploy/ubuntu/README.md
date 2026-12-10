@@ -88,7 +88,7 @@ bun run deploy
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp deploy/ubuntu/ai-org.service deploy/ubuntu/ai-org-google-tasks.service deploy/ubuntu/ai-org-google-tasks.timer deploy/ubuntu/ai-org-x-due.service deploy/ubuntu/ai-org-x-due.timer deploy/ubuntu/ai-org-blog-reconcile.service deploy/ubuntu/ai-org-blog-reconcile.timer ~/.config/systemd/user/
+cp deploy/ubuntu/ai-org.service deploy/ubuntu/ai-org-google-tasks.service deploy/ubuntu/ai-org-google-tasks.timer deploy/ubuntu/ai-org-x-due.service deploy/ubuntu/ai-org-x-due.timer deploy/ubuntu/ai-org-blog-reconcile.service deploy/ubuntu/ai-org-blog-reconcile.timer deploy/ubuntu/ai-org-web-analytics.service deploy/ubuntu/ai-org-web-analytics.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now ai-org.service
 ```
@@ -101,4 +101,7 @@ Google Tasks の二重同期を避けるため、タイマーを有効にする�
 systemctl --user enable --now ai-org-google-tasks.timer
 systemctl --user enable --now ai-org-blog-reconcile.timer
 systemctl --user enable --now ai-org-x-due.timer
+systemctl --user enable --now ai-org-web-analytics.timer
 ```
+
+Web分析の日次蓄積（`ai-org-web-analytics.timer`）は毎日 09:30 JST に `npm run cron -- web-analytics` を実行します（`Persistent=true` なので止まっていた分は起動後に実行）。初回や取り直しは `npm run cron -- web-analytics --backfill`（日次は約 1 年、ページ別などは直近 29 日）。

@@ -134,6 +134,15 @@ erDiagram
 - **google_task_sync**: `tasks.id` ↔ Google Task。`last_source` は `ai-org` / `google`。
 - **google_task_sync_state**: 行は `id='default'` のみ。OAuth リフレッシュトークンを保持。
 
+### Web分析（日次蓄積）
+
+日付は Cloudflare の日次集計と同じ UTC 日（`YYYY-MM-DD`）。取り込みは `npm run cron -- web-analytics`（user systemd `ai-org-web-analytics.timer`、毎日 09:30 JST）。同じ日を取り直したら上書き（upsert）、内訳・ページ・エラーはその日の行を入れ替える。マイグレーション `0013_web_analytics_daily.sql`。
+
+- **web_analytics_daily**: PK `(zone_id, date)`。`zone_name`、`requests`・`page_views`・`bytes`・`cached_requests`・`cached_bytes`・`threats`・`uniques`（日をまたいで足せない）・`status_2xx`〜`status_5xx`。`daily_fetched_at`（日次集計を取り込んだ日時。NULL はページ詳細だけの行）、`is_final`（取り込み時点で 2 日以上前の日）、`detail_fetched_at`（ページ詳細を取り込んだ日時）。
+- **web_analytics_daily_dim**: PK `(zone_id, date, kind, key)`。`kind` は `status`（コード別）・`country`（上位 30、`bytes` あり）・`browser`（`page_views`）が日次集計の map、`host`（上位 30）・`device` が adaptive（サンプリング、人のアクセスのみ、`visits` あり）。
+- **web_analytics_daily_page**: PK `(zone_id, date, host, path)`。HTML 系ページの日ごと上位 100（`requests`・`visits`）。
+- **web_analytics_daily_error**: PK `(zone_id, date, host, path, status)`。4xx/5xx パスの日ごと上位 30。
+
 ## 3. Google Sheets（DB 外）
 
 定数は [src/lib/bulletin-board.ts](../src/lib/bulletin-board.ts)、[src/lib/blog-posts-sheets-sync.ts](../src/lib/blog-posts-sheets-sync.ts)、[src/lib/spark-sheet-sync.ts](../src/lib/spark-sheet-sync.ts)。

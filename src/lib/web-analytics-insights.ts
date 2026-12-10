@@ -1,9 +1,10 @@
 import {
-	addAppCalendarDays,
-	parseAppDateTime,
-	startOfAppDay,
-	toAppDateKey,
-} from "@/lib/timezone";
+	shiftUtcDate,
+	utcDateKey,
+	utcDayStartIso,
+	WA_DAILY_MAX_BACK_DAYS,
+	WA_DETAIL_MAX_BACK_DAYS,
+} from "@/lib/web-analytics-ingest";
 import {
 	isHtmlLikeClientRequestPath,
 	type CfZoneSummary,
@@ -32,7 +33,11 @@ export type CfStatusTotals = {
 	serverError: number;
 };
 
-export type CfInsightDay = CfZoneTrafficDay & CfStatusTotals;
+export type CfInsightDay = CfZoneTrafficDay &
+	CfStatusTotals & {
+		/** その日のユニーク訪問者（日をまたいで足せない） */
+		uniques?: number;
+	};
 
 export type CfHostPathGroup = {
 	count: number;
@@ -62,7 +67,8 @@ export type CfErrorPath = {
 export type CfBreakdownRow = {
 	label: string;
 	requests: number;
-	visits: number;
+	/** 国別（日次集計の countryMap）は訪問数が無いので null */
+	visits: number | null;
 };
 
 export type CfDateSpan = { since: string; until: string };
@@ -89,6 +95,12 @@ export type CfZoneInsights = {
 	devices: CfBreakdownRow[];
 	countries: CfBreakdownRow[];
 	hosts: CfBreakdownRow[];
+	/** stored = 過去日は蓄積データ + 今日は直接取得 / live = すべて Cloudflare から直接 */
+	source: "stored" | "live";
+	/** ページ別などの詳細が使える最初の日（UTC）。null は期間の初日から */
+	detailSince: string | null;
+	/** 画面に出す注記 */
+	notes: string[];
 };
 
 export type CfWebAnalyticsInsights = {
@@ -100,13 +112,13 @@ export type CfWebAnalyticsInsights = {
 
 type StatusMapEntry = { edgeResponseStatus: number; requests: number };
 
+// 日付は Cloudflare の日次集計と同じ UTC 日
 function dateKeyShift(key: string, days: number): string {
-	const start = parseAppDateTime(`${key}T00:00:00`);
-	return toAppDateKey(addAppCalendarDays(start, days));
+	return shiftUtcDate(key, days);
 }
 
 function dayStartIso(key: string): string {
-	return parseAppDateTime(`${key}T00:00:00`).toISOString();
+	return utcDayStartIso(key);
 }
 
 function classifyStatus(status: number): keyof CfStatusTotals {
@@ -145,7 +157,7 @@ query ZoneDailyStatus($zoneTag: string, $since: Date, $until: Date) {
   viewer {
     zones(filter: { zoneTag: $zoneTag }) {
       httpRequests1dGroups(
-        limit: 200
+        limit: 1000
         filter: { date_geq: $since, date_leq: $until }
         orderBy: [date_ASC]
       ) {
@@ -362,7 +374,7 @@ export type PeriodPlan = {
 };
 
 export function planPeriods(rangeDays: number, now = new Date()): PeriodPlan {
-	const today = toAppDateKey(startOfAppDay(now));
+	const today = utcDateKey(now);
 	const currentSince = dateKeyShift(today, -(rangeDays - 1));
 	const previousUntil = dateKeyShift(currentSince, -1);
 	const previousSince = dateKeyShift(previousUntil, -(rangeDays - 1));
@@ -371,8 +383,8 @@ export function planPeriods(rangeDays: number, now = new Date()): PeriodPlan {
 		currentSince,
 		previousSince,
 		previousUntil,
-		// Cloudflare の adaptive は約 4 週 3 日（31 日）前まで。余裕を見て 30 日前までとする
-		adaptiveOldest: dateKeyShift(today, -30),
+		// Cloudflare の adaptive は約 4 週 3 日（31 日）前まで。日の始まりが範囲に入るよう 29 日前まで
+		adaptiveOldest: dateKeyShift(today, -WA_DETAIL_MAX_BACK_DAYS),
 	};
 }
 
@@ -391,9 +403,11 @@ async function fetchZoneInsights(
 	plan: PeriodPlan,
 	warnings: string[],
 ): Promise<CfZoneInsights> {
+	// 日次集計は 1 回で 52 週まで
+	const dailyOldest = dateKeyShift(plan.today, -WA_DAILY_MAX_BACK_DAYS);
 	const dailyPromise = graphql<DailyStatusResult>(apiToken, DAILY_STATUS_QUERY, {
 		zoneTag: zone.id,
-		since: plan.previousSince,
+		since: plan.previousSince < dailyOldest ? dailyOldest : plan.previousSince,
 		until: plan.today,
 	});
 
@@ -504,7 +518,21 @@ async function fetchZoneInsights(
 		devices,
 		countries,
 		hosts,
+		source: "live",
+		detailSince: null,
+		notes: [],
 	};
+}
+
+/** 蓄積データが無いゾーン用: 従来どおり Cloudflare から直接取得 */
+export async function fetchZoneInsightsLive(
+	apiToken: string,
+	zone: CfZoneSummary,
+	rangeDays: number,
+	warnings: string[],
+	now = new Date(),
+): Promise<CfZoneInsights> {
+	return fetchZoneInsights(apiToken, zone, rangeDays, planPeriods(rangeDays, now), warnings);
 }
 
 export async function fetchWebAnalyticsInsights(

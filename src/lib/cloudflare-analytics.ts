@@ -456,22 +456,25 @@ function getAnalyticsApiToken(env: CloudflareEnv): string | undefined {
 	return trimmed ? trimmed : undefined;
 }
 
-export async function fetchWebAnalyticsSnapshot(
-	env: CloudflareEnv,
-	options?: { rangeDays?: number; zoneNameFilter?: string },
-): Promise<CfWebAnalyticsSnapshot> {
+function requireAnalyticsApiToken(env: CloudflareEnv): string {
 	const apiToken = getAnalyticsApiToken(env);
 	if (!apiToken) {
 		throw new CloudflareAnalyticsConfigError(
 			"CF_ANALYTICS_API_TOKEN が未設定です。文字起こし用とは別のトークンで、Analytics Read と Zone Read が必要です。",
 		);
 	}
+	return apiToken;
+}
 
-	const rangeDays = options?.rangeDays ?? 28;
+/** 対象ゾーン（アクティブ、CF_ANALYTICS_ZONE_NAMES で絞り込み）。Web分析の画面と日次取り込みで共通 */
+export async function resolveAnalyticsZones(
+	env: CloudflareEnv,
+	options?: { zoneNameFilter?: string },
+): Promise<CfZoneSummary[]> {
+	const apiToken = requireAnalyticsApiToken(env);
 	const zoneFilter =
 		parseZoneNameFilter(options?.zoneNameFilter ?? env.CF_ANALYTICS_ZONE_NAMES) ??
 		parseZoneNameFilter(env.CF_ANALYTICS_ZONES);
-	const httpHostFilter = parseHttpHostFilter(env.CF_ANALYTICS_HTTP_HOSTS);
 
 	let zones = await listCloudflareZones(apiToken);
 	if (zoneFilter) {
@@ -485,6 +488,17 @@ export async function fetchWebAnalyticsSnapshot(
 				: "API トークンからゾーンを取得できませんでした。CF_ANALYTICS_API_TOKEN に Zone → Read と Analytics → Read を付け、Zone Resources に対象ゾーン（または All zones）を含めてください。",
 		);
 	}
+	return zones;
+}
+
+export async function fetchWebAnalyticsSnapshot(
+	env: CloudflareEnv,
+	options?: { rangeDays?: number; zoneNameFilter?: string },
+): Promise<CfWebAnalyticsSnapshot> {
+	const apiToken = requireAnalyticsApiToken(env);
+	const rangeDays = options?.rangeDays ?? 28;
+	const httpHostFilter = parseHttpHostFilter(env.CF_ANALYTICS_HTTP_HOSTS);
+	const zones = await resolveAnalyticsZones(env, options);
 
 	const reports = await Promise.all(
 		zones.map((zone) => fetchZoneDailyTraffic(apiToken, zone, rangeDays, httpHostFilter)),
