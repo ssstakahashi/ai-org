@@ -57,7 +57,7 @@ flowchart TD
 | `/api-rules` | HTTP API ルール（`docs/api-rules.md` と同期。ボットは `GET /api/v1/rules` または `/spec`） | トップ（情報） |
 | `/accounting-manual` | 会計マニュアル目次（法人税決算・申告 No.1〜62） | トップ（情報） |
 | `/accounting-manual/[no]` | 会計マニュアルの各項目（No.1〜62）。前後の項目と目次へ移動可 | 情報 |
-| `/studiofoods-services` | スタジオフーズのサービス・規約の共有ページ（全 AI の参照元）。概要・会社情報、サービスごとの内容・料金・流れ・条件、簡易ツールと導入事例、利用規約（未掲載の旨）とプライバシーポリシー、出典と取得日。内容は `src/lib/studiofoods-services-data*.ts`（公開サイトから取得した内容。DB 不使用）。同内容を `GET /api/v1/company/services` で取得できる | トップ（情報） |
+| `/studiofoods-services` | スタジオフーズのサービス・規約の共有ページ（全 AI の参照元）。概要・会社情報、サービスごとの内容・料金・流れ・条件、簡易ツールと導入事例、利用規約（HAJIMERU は社内資料をもとにした確定版。ほかのサービスは未掲載の旨）とプライバシーポリシー、出典と取得日。内容は `src/lib/studiofoods-services-data*.ts` と `studiofoods-services-hajimeru-detail.ts`（公開サイトと社内資料から取得した内容。DB 不使用）。同内容を `GET /api/v1/company/services` で取得できる | トップ（情報） |
 | `/automations` | 自動化カタログ / Spark / App Cron | トップ（組織） |
 | `/apps` | App リスト（追加・編集の「開発方針」は優先・継続・保留・停止・削除と未設定をボタンで選ぶ。定番以外の値は「その他」の自由入力で保存でき、既存の値は変えない） | トップ（App管理） |
 | `/apps/names` | App 名マスタ | App サブタブ |

@@ -106,4 +106,67 @@ export type StudiofoodsServicesDoc = {
 	terms: CompanyTerms;
 	site_issues: string[];
 	sources: CompanySource[];
+	/** 社内資料から取り込んだサービス詳細・利用規約。公開サイトの内容とは分けて持つ */
+	detail_documents: ServiceDetailDocument[];
+};
+
+/** HAJIMERU の重要事項説明書・利用規約など、社内資料から取り込んだサービス詳細の型 */
+
+export type ServiceDetailRow = {
+	item: string;
+	content: string;
+	note?: string;
+};
+
+export type ServiceDetailSection = {
+	heading: string;
+	rows?: ServiceDetailRow[];
+	items?: { title: string; body: string }[];
+};
+
+export type ServiceTermsFigure = {
+	id: string;
+	/** 元ファイル内の図のパス（SVG 本体は取り込まない） */
+	src: string;
+	alt: string;
+	lead: string;
+};
+
+export type ServiceTermsArticle = {
+	heading: string;
+	paragraphs: string[];
+	items?: string[];
+	after_items?: string[];
+	figures?: ServiceTermsFigure[];
+};
+
+export type ServiceDetailDocument = {
+	service_id: string;
+	/** 「案」など、文書の状態 */
+	status: string;
+	status_note: string;
+	source: {
+		repo: string;
+		path: string;
+		full_path: string;
+		symbol: string;
+		/** 取得日（JST） */
+		fetched_at: string;
+	};
+	matters_title: string;
+	matters_lead: string;
+	matters_sections: ServiceDetailSection[];
+	terms_title: string;
+	terms_note: string;
+	terms_preamble: string;
+	articles: ServiceTermsArticle[];
+	enacted: string;
+	publisher: string;
+	figure_note: string;
+	/** 決まった項目（元ファイルの選択肢を置き換えたもの） */
+	decided: { item: string; value: string; decided_at: string; note: string }[];
+	/** まだ確定していない [ ] や 〇〇 の箇所 */
+	unresolved: { item: string; placeholder: string; location: string }[];
+	/** 公開サイトの記載との食い違い */
+	discrepancies: string[];
 };

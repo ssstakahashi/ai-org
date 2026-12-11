@@ -4,6 +4,7 @@ import { STUDIOFOODS_SERVICES_DOC } from "@/lib/studiofoods-services-data";
 import type {
 	CompanySource,
 	CompanyTable,
+	ServiceDetailDocument,
 	StudiofoodsService,
 	StudiofoodsServicesDoc,
 } from "@/lib/studiofoods-services-types";
@@ -137,7 +138,14 @@ export function renderServiceMarkdown(
 		parts.push("", `### 関連する導入事例`, "", bullets(service.related_cases));
 	}
 	parts.push("", `### 出典`, "", ...sourceLines(sources, service.source_ids));
+	for (const detail of detailDocumentsFor(service.id)) {
+		parts.push("", renderDetailDocumentMarkdown(detail));
+	}
 	return parts.join("\n");
+}
+
+function renderDraftDocumentsMarkdown(doc: StudiofoodsServicesDoc): string[] {
+	return doc.detail_documents.flatMap((detail) => [renderDetailDocumentMarkdown(detail), ""]);
 }
 
 export function renderTermsMarkdown(doc: StudiofoodsServicesDoc = STUDIOFOODS_SERVICES_DOC): string {
@@ -154,6 +162,7 @@ export function renderTermsMarkdown(doc: StudiofoodsServicesDoc = STUDIOFOODS_SE
 		"",
 		bullets(t.terms_of_use_checked),
 		"",
+		...renderDraftDocumentsMarkdown(doc),
 		`### 契約条件が書かれている場所（利用規約の代わりに参照できるもの）`,
 		"",
 		bullets(t.where_conditions_are),
@@ -260,7 +269,8 @@ export function studiofoodsServicesPayload(doc: StudiofoodsServicesDoc = STUDIOF
 		services: doc.services,
 		free_tools: doc.free_tools,
 		cases: doc.cases,
-		terms: doc.terms,
+		terms: { ...doc.terms, detail_documents: doc.detail_documents },
+		detail_documents: doc.detail_documents,
 		site_issues: doc.site_issues,
 		sources: doc.sources,
 		markdown: renderStudiofoodsServicesMarkdown(doc),
@@ -275,7 +285,87 @@ export function studiofoodsServicePayload(service: StudiofoodsService, doc: Stud
 		timezone: "Asia/Tokyo",
 		ui_url: `${origin}${STUDIOFOODS_SERVICES_UI_PATH}#svc-${service.id}`,
 		service,
+		detail_documents: detailDocumentsFor(service.id),
 		sources: doc.sources.filter((source) => service.source_ids.includes(source.id)),
 		markdown: renderServiceMarkdown(service, doc.sources),
 	};
+}
+
+export function renderDetailDocumentMarkdown(detail: ServiceDetailDocument): string {
+	const parts: string[] = [
+		`### ${detail.matters_title}`,
+		"",
+		`> 出典：${detail.source.repo} の \`${detail.source.path}\`（${detail.source.symbol}）。取得 ${detail.source.fetched_at}（JST）。本文は元ファイルがもとで、決まった項目は ai-org 上で置き換えている（下の「決まった項目」を参照）。`,
+		"",
+		detail.matters_lead,
+	];
+	for (const section of detail.matters_sections) {
+		parts.push("", `#### ${section.heading}`, "");
+		if (section.rows) {
+			parts.push(
+[
+					`| ${["項目", "内容", "備考"].join(" | ")} |`,
+					"| --- | --- | --- |",
+					...section.rows.map((row) => `| ${[row.item, row.content, row.note ?? ""].map(cell).join(" | ")} |`),
+				].join("\n"),
+			);
+		}
+		if (section.items) {
+			parts.push(bullets(section.items.map((item) => `**${item.title}**：${item.body}`)));
+		}
+	}
+	parts.push(
+		"",
+		`### ${detail.terms_title}`,
+		"",
+		`> **${detail.status}**：${detail.status_note}`,
+		"",
+		`> 出典：${detail.source.repo} の \`${detail.source.path}\`（${detail.source.symbol}）。取得 ${detail.source.fetched_at}（JST）。`,
+		"",
+		...(detail.terms_note ? [detail.terms_note, ""] : []),
+		`**${detail.terms_preamble}**`,
+	);
+	for (const article of detail.articles) {
+		parts.push("", `#### ${article.heading}`, "");
+		parts.push(article.paragraphs.join("\n\n"));
+		if (article.items) {
+			parts.push("", bullets(article.items));
+		}
+		if (article.after_items) {
+			parts.push("", article.after_items.join("\n\n"));
+		}
+		if (article.figures) {
+			for (const figure of article.figures) {
+				parts.push("", `- 図（${figure.alt}）：${figure.lead}`);
+			}
+			parts.push(`- ${detail.figure_note}`);
+		}
+	}
+	parts.push(
+		"",
+		detail.enacted,
+		"",
+		detail.publisher,
+		"",
+		`#### 決まった項目（ai-org 上で反映）`,
+		"",
+		bullets(detail.decided.map((d) => `${d.item}：${d.value}（${d.decided_at}。${d.note}）`)),
+		"",
+		...(detail.unresolved.length > 0
+			? [
+					`#### まだ決まっていない箇所`,
+					"",
+					bullets(detail.unresolved.map((u) => `${u.item}：${u.placeholder}（${u.location}）`)),
+					"",
+				]
+			: []),
+		`#### 公開サイトの記載との違い・注意`,
+		"",
+		bullets(detail.discrepancies),
+	);
+	return parts.join("\n");
+}
+
+export function detailDocumentsFor(serviceId: string): ServiceDetailDocument[] {
+	return STUDIOFOODS_SERVICES_DOC.detail_documents.filter((detail) => detail.service_id === serviceId);
 }

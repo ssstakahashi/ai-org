@@ -10,6 +10,7 @@ import {
 	SERVICE_MIERU,
 	SERVICE_SODATE,
 } from "@/lib/studiofoods-services-data-it";
+import { HAJIMERU_DETAIL_DOCUMENT } from "@/lib/studiofoods-services-hajimeru-detail";
 import type {
 	CompanySource,
 	StudiofoodsServicesDoc,
@@ -74,15 +75,15 @@ export const STUDIOFOODS_SERVICES_DOC: StudiofoodsServicesDoc = {
 		"IT・DX支援（カテゴリ01）：MIERU（業務プラットフォーム）、SODATE（定額制システム開発）、HAJIMERU（HP・予約サイト構築）、システム開発・DX支援（現場IT・DX伴走）。",
 		"バックオフィス支援（カテゴリ02）：経理・バックオフィス業務受託（経理アウトソーシング）。",
 		"料金の早見：MIERU はフリー¥0／ミニマム¥550／ベーシック¥1,100／ビジネス¥11,000（月額・税込）、6社以上は個別見積もり。SODATE は初年度 月額110,000円（税込）。HAJIMERU は初年度 月額5,000円（税別）、2年目以降 月額1,000円（税抜）。経理受託は記帳 月5,000円〜（税抜・枚数変動制）。システム開発・DX支援は料金未掲載。",
-		"利用規約は公開されていない（未掲載）。サービスごとの契約条件・制限は各サービスのページに記載されたものが、現時点で確認できる条件のすべて。",
+		"利用規約：HAJIMERU には確定版の「「HAJIMERU」利用規約」（第1条〜第11条、制定日：2026年10月1日、2026-12-11 に高橋昌兵が決定）と「サービス詳細・ご契約前の重要事項説明書（顧客向け）」がある（社内資料 studiofoods-account-hub の service-details.ts がもと。決まった項目は ai-org 上で反映）。公開サイト studiofoods.net にはまだ掲載されていない。ほかのサービス（MIERU・SODATE・システム開発・DX支援・経理受託）の利用規約は無い（未掲載）。",
 	],
 	guidance_for_ai: [
 		"回答・提案では、必ず出典 URL と取得日（2026-12-11）を示す。サイトの内容は変わるため、金額・契約条件を顧客に確約する前に公式サイトで再確認する。",
-		"サイトに無いこと（利用規約、2年目以降の SODATE の金額、DX 支援の料金など）は推測で補わず「未掲載」と答え、問い合わせ（info@st-go.work）につなぐ。",
+		"サイトに無いこと（HAJIMERU 以外の利用規約、2年目以降の SODATE の金額、DX 支援の料金など）は推測で補わず「未掲載」と答え、問い合わせ（info@st-go.work）につなぐ。HAJIMERU の利用規約は確定版だが、公開サイトにはまだ掲載されていない。",
 		"税抜・税込の表記が混在する。MIERU は税込、HAJIMERU の初年度と経理受託は税抜、SODATE は税込。金額を伝えるときは税区分を必ず添える。",
 		"経理受託は「暗証番号を預からない」「送金の最終承認・税務申告書の作成・行政への電子申請代行は行わない」責任境界を必ず守って説明する。",
 		"MIERU 債権管理・名刺管理は「アルファ版」。MIERU 会計の公開時期は mieru.work に「12月1日公開予定」の表記が残っており、提供開始済みかは確認が必要。",
-		"利用規約が存在しないため、各サービスページの記載を「利用規約」として断定的に案内しない。契約条件の確定が必要な場合は問い合わせ（info@st-go.work）を案内する。",
+		"公開サイトに利用規約は無いため、各サービスページの記載を「利用規約」として断定的に案内しない。HAJIMERU の利用規約は確定版（制定日 2026-10-01）。契約条件の確定が必要な場合は問い合わせ（info@st-go.work）を案内する。",
 	],
 	services: [SERVICE_MIERU, SERVICE_SODATE, SERVICE_HAJIMERU, SERVICE_DX, SERVICE_ACCOUNTING],
 	free_tools: {
@@ -110,7 +111,7 @@ export const STUDIOFOODS_SERVICES_DOC: StudiofoodsServicesDoc = {
 	],
 	terms: {
 		terms_of_use_status:
-			"利用規約は未掲載。www.studiofoods.net にも mieru.work にも利用規約のページは存在しない（2026-12-11 時点）。契約条件は、各サービスのページに記載された「提供範囲・制限・契約期間・料金の注意事項・責任境界」が確認できるすべて。",
+			"公開サイトの利用規約は未掲載。www.studiofoods.net にも mieru.work にも利用規約のページは存在しない（2026-12-11 時点）。HAJIMERU については、確定版の「「HAJIMERU」利用規約」（第1条〜第11条、制定日：2026年10月1日、2026-12-11 に高橋昌兵が決定）と重要事項説明書を下に載せている。公開サイト studiofoods.net にはまだ掲載されていない。ほかのサービス（MIERU・SODATE・システム開発・DX支援・経理受託）の利用規約は無い。公開サイト上の契約条件は、各サービスのページに記載された「提供範囲・制限・契約期間・料金の注意事項・責任境界」が確認できるすべて。",
 		terms_of_use_checked: [
 			"/terms, /terms-of-service, /terms-of-use, /tos, /rules, /agreement, /service-terms, /services/terms：いずれも 404",
 			"サービス一覧・各サービス詳細・会社概要・お問い合わせ・導入事例・簡易ツールのナビ／フッター／本文リンクに、利用規約へのリンクなし",
@@ -150,7 +151,8 @@ export const STUDIOFOODS_SERVICES_DOC: StudiofoodsServicesDoc = {
 		tokushoho_status: "特定商取引法に基づく表記のページは未掲載（探索したパスはすべて 404、導線もなし）。",
 	},
 	site_issues: [
-		"利用規約のページが存在しない（www.studiofoods.net／mieru.work とも）",
+		"利用規約のページが存在しない（www.studiofoods.net／mieru.work とも）。HAJIMERU の利用規約（確定版）は社内資料がもとで、このページに載せている",
+		"HAJIMERU の最低利用期間：公開サイトの FAQ は半年（6ヶ月）、重要事項説明書と利用規約は 12ヶ月間（満了前の解約は残月分を一括精算）で、食い違っている",
 		"特定商取引法に基づく表記のページが存在しない",
 		"プライバシーポリシーが「株式会社スタジオフーズ」名義・制定日 2025-03-16（設立日より前）・問い合わせ窓口が「〇〇」のひな形のまま",
 		"SODATE：2年目以降は「コストが50%に」とあるだけで具体的な月額が無い",
@@ -161,4 +163,5 @@ export const STUDIOFOODS_SERVICES_DOC: StudiofoodsServicesDoc = {
 		"同一サイトの税表記が混在（MIERU 税込／HAJIMERU 初年度 税別／経理受託 税抜／SODATE 税込）",
 	],
 	sources: SOURCES,
+	detail_documents: [HAJIMERU_DETAIL_DOCUMENT],
 };

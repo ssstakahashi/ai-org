@@ -2,6 +2,10 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.108 (2026-12-11)
+
+- 「スタジオフーズのサービス・規約」（`/studiofoods-services`、`GET /api/v1/company/services`）の HAJIMERU に、社内資料 `studiofoods-account-hub/apps/web/src/content/service-details.ts` の「サービス詳細・ご契約前の重要事項説明書（顧客向け）」と「「HAJIMERU」利用規約」（第1条〜第11条、図の説明文つき）を追加した。HAJIMERU の欄と規約の欄の両方に載せ、JSON には `detail_documents` を追加。利用規約は確定版（制定日 2026-10-01、2026-12-11 に高橋昌兵が決定）として載せ、公開サイトにはまだ無いことを明記。決まっていた [ ] と 〇〇 は反映した（支払方法はクレジットカード決済または銀行振込、支払期日は毎月末日、課金開始日は本契約成立日の属する月、解約の通知期限は前月末日、損害賠償の上限は直近6ヶ月間、追加更新は1回あたり1,100円（税込）〜、制定日）。重要事項説明書の支払方法は元ファイル（口座振替）と異なる。DB 変更なし
+
 ## 0.0.107 (2026-12-11)
 
 - 本番ブログと記事ステータスの照合（`blog-status-reconcile`、1時間ごと）を掲載先ごとに分けた。スタジオフーズHP（`studiofoods_hp`）は `BLOG_PUBLIC_INDEX_URL`、農業日誌アプリLP（`agri_lp`）は `BLOG_AGRI_INDEX_URL`（未設定なら `https://agrinext.work/blog/`）の一覧と、それぞれの published を突き合わせる。`/blog/series/...` のような下の階層と `series` などの予約語は記事として数えない。末尾スラッシュの有無によるリダイレクト（agrinext の 307）は自動で追う。一覧から記事を 1 件も拾えないときは「差あり」ではなく取得失敗として記録する。通知と記録だけで、記事は変更しない。DB 変更なし

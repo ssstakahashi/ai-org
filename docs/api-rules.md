@@ -50,7 +50,7 @@ OpenAPI / Swagger は無い。リポジトリ上の正本は `docs/api-rules.md`
 |---|---|---|---|
 | `GET` | `/spec` | reader 以上 | このドキュメント（JSON 既定。`Accept: text/markdown` / `text/html` 可） |
 | `GET` | `/rules` | reader 以上 | このドキュメント（HTML ページ既定。JSON / Markdown は `Accept` で指定） |
-| `GET` | `/company/services`、`/company/services/{id}` | reader 以上 | スタジオフーズのサービス内容・料金・契約条件・利用規約（未掲載）・プライバシーポリシー・出典と取得日を JSON と Markdown（`markdown` 項目）で返す。`Accept: text/markdown` または `?format=markdown` で Markdown のみ。`{id}` は `mieru` `sodate` `hajimeru` `dx` `accounting`（無いときは `404` `not_found`）。画面は `/studiofoods-services`。サイトに無い事項は「未掲載」、取得日は `fetched_at`（JST） |
+| `GET` | `/company/services`、`/company/services/{id}` | reader 以上 | スタジオフーズのサービス内容・料金・契約条件・利用規約（HAJIMERU は確定版。ほかのサービスは未掲載）・プライバシーポリシー・出典と取得日を JSON と Markdown（`markdown` 項目）で返す。`Accept: text/markdown` または `?format=markdown` で Markdown のみ。`{id}` は `mieru` `sodate` `hajimeru` `dx` `accounting`（無いときは `404` `not_found`）。画面は `/studiofoods-services`。サイトに無い事項は「未掲載」、取得日は `fetched_at`（JST）。HAJIMERU には社内資料（`studiofoods-account-hub` の `apps/web/src/content/service-details.ts`）をもとにした重要事項説明書と利用規約（確定版）を `detail_documents` として加え、Markdown にも載せている |
 | `GET` | `/blog-posts` | reader 以上 | 一覧。`destination` `status` `slug` `tag` |
 | `GET` | `/blog-posts/count` | reader 以上 | destination・status 別件数 |
 | `GET` / `PUT` | `/blog-posts/{slug}` | reader / writer | 取得 / upsert。draft 以外の本文更新は 403。差戻し slug は 409 |
