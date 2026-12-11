@@ -281,7 +281,7 @@ export const AUTOMATIONS: AutomationEntry[] = [
 		status: "active",
 		trigger: "systemd timer（1時間ごと）",
 		summary:
-			"本番一覧の slug と blog_posts の published を突き合わせ、差があれば掲示板へ通知する。",
+			"掲載先ごとに、本番一覧の slug と blog_posts の published を突き合わせ、差があれば掲示板へ通知する（スタジオフーズHP と 農業日誌アプリLP）。",
 		location: "scripts/run-cron.ts → runBlogStatusReconcile",
 		href: "/board",
 		source: LOCAL_AUTOMATION_SOURCE,

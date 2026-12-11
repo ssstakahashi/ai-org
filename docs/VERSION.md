@@ -2,6 +2,10 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.107 (2026-12-11)
+
+- 本番ブログと記事ステータスの照合（`blog-status-reconcile`、1時間ごと）を掲載先ごとに分けた。スタジオフーズHP（`studiofoods_hp`）は `BLOG_PUBLIC_INDEX_URL`、農業日誌アプリLP（`agri_lp`）は `BLOG_AGRI_INDEX_URL`（未設定なら `https://agrinext.work/blog/`）の一覧と、それぞれの published を突き合わせる。`/blog/series/...` のような下の階層と `series` などの予約語は記事として数えない。末尾スラッシュの有無によるリダイレクト（agrinext の 307）は自動で追う。一覧から記事を 1 件も拾えないときは「差あり」ではなく取得失敗として記録する。通知と記録だけで、記事は変更しない。DB 変更なし
+
 ## 0.0.106 (2026-12-11)
 
 - 全 AI が参照できる「スタジオフーズのサービス・規約」の共有ページ `/studiofoods-services`（情報メニュー）と API `GET /api/v1/company/services`（`/{id}` で 1 サービス、`?format=markdown` で Markdown）を追加した。公開サイト（www.studiofoods.net と mieru.work）から 2026-12-11 に取得した、MIERU・SODATE・HAJIMERU・システム開発・DX支援・経理受託の内容、料金、流れ、契約条件、責任境界、プライバシーポリシー、出典と取得日を載せる。利用規約と特定商取引法の表記は公開サイトに無いため「未掲載」と明記し、サイトの不整合も一覧にした。データはリポジトリ内（DB 変更なし）
