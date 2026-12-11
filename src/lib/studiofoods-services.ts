@@ -291,36 +291,47 @@ export function studiofoodsServicePayload(service: StudiofoodsService, doc: Stud
 	};
 }
 
+function detailSourceLine(detail: ServiceDetailDocument, suffix = ""): string {
+	if (detail.source.label) {
+		return `> 出典：${detail.source.label}${suffix}`;
+	}
+	return `> 出典：${detail.source.repo} の \`${detail.source.path}\`（${detail.source.symbol}）。取得 ${detail.source.fetched_at}（JST）${suffix ? suffix : "。"}`;
+}
+
 export function renderDetailDocumentMarkdown(detail: ServiceDetailDocument): string {
-	const parts: string[] = [
-		`### ${detail.matters_title}`,
-		"",
-		`> 出典：${detail.source.repo} の \`${detail.source.path}\`（${detail.source.symbol}）。取得 ${detail.source.fetched_at}（JST）。本文は元ファイルがもとで、決まった項目は ai-org 上で置き換えている（下の「決まった項目」を参照）。`,
-		"",
-		detail.matters_lead,
-	];
-	for (const section of detail.matters_sections) {
-		parts.push("", `#### ${section.heading}`, "");
-		if (section.rows) {
-			parts.push(
-[
-					`| ${["項目", "内容", "備考"].join(" | ")} |`,
-					"| --- | --- | --- |",
-					...section.rows.map((row) => `| ${[row.item, row.content, row.note ?? ""].map(cell).join(" | ")} |`),
-				].join("\n"),
-			);
+	const parts: string[] = [];
+	// 重要事項説明書が無い文書（利用規約だけのもの）では、この見出しを出さない
+	if (detail.matters_title) {
+		parts.push(
+			`### ${detail.matters_title}`,
+			"",
+			detailSourceLine(detail, "。本文は元ファイルがもとで、決まった項目は ai-org 上で置き換えている（下の「決まった項目」を参照）。"),
+			"",
+			detail.matters_lead,
+		);
+		for (const section of detail.matters_sections) {
+			parts.push("", `#### ${section.heading}`, "");
+			if (section.rows) {
+				parts.push(
+					[
+						`| ${["項目", "内容", "備考"].join(" | ")} |`,
+						"| --- | --- | --- |",
+						...section.rows.map((row) => `| ${[row.item, row.content, row.note ?? ""].map(cell).join(" | ")} |`),
+					].join("\n"),
+				);
+			}
+			if (section.items) {
+				parts.push(bullets(section.items.map((item) => `**${item.title}**：${item.body}`)));
+			}
 		}
-		if (section.items) {
-			parts.push(bullets(section.items.map((item) => `**${item.title}**：${item.body}`)));
-		}
+		parts.push("");
 	}
 	parts.push(
-		"",
 		`### ${detail.terms_title}`,
 		"",
 		`> **${detail.status}**：${detail.status_note}`,
 		"",
-		`> 出典：${detail.source.repo} の \`${detail.source.path}\`（${detail.source.symbol}）。取得 ${detail.source.fetched_at}（JST）。`,
+		detailSourceLine(detail),
 		"",
 		...(detail.terms_note ? [detail.terms_note, ""] : []),
 		`**${detail.terms_preamble}**`,
@@ -341,29 +352,45 @@ export function renderDetailDocumentMarkdown(detail: ServiceDetailDocument): str
 			parts.push(`- ${detail.figure_note}`);
 		}
 	}
-	parts.push(
-		"",
-		detail.enacted,
-		"",
-		detail.publisher,
-		"",
-		`#### 決まった項目（ai-org 上で反映）`,
-		"",
-		bullets(detail.decided.map((d) => `${d.item}：${d.value}（${d.decided_at}。${d.note}）`)),
-		"",
-		...(detail.unresolved.length > 0
-			? [
-					`#### まだ決まっていない箇所`,
-					"",
-					bullets(detail.unresolved.map((u) => `${u.item}：${u.placeholder}（${u.location}）`)),
-					"",
-				]
-			: []),
-		`#### 公開サイトの記載との違い・注意`,
-		"",
-		bullets(detail.discrepancies),
-	);
-	return parts.join("\n");
+	parts.push("", detail.enacted, "", detail.publisher);
+	for (const line of detail.publisher_lines ?? []) {
+		parts.push("", line);
+	}
+	if (detail.decided.length > 0) {
+		parts.push(
+			"",
+			`#### 決まった項目（ai-org 上で反映）`,
+			"",
+			bullets(detail.decided.map((d) => `${d.item}：${d.value}（${d.decided_at}。${d.note}）`)),
+		);
+	}
+	if (detail.unresolved.length > 0) {
+		parts.push(
+			"",
+			`#### まだ決まっていない箇所`,
+			"",
+			bullets(detail.unresolved.map((u) => `${u.item}：${u.placeholder}（${u.location}）`)),
+		);
+	}
+	if (detail.review_checklist) {
+		const c = detail.review_checklist;
+		parts.push(
+			"",
+			`#### ${c.title}`,
+			"",
+			c.lead,
+			"",
+			`| ${["該当条項", "確認・決定が必要な項目", "実務上のポイント"].join(" | ")} |`,
+			"| --- | --- | --- |",
+			...c.rows.map((row) => `| ${[row.article, row.item, row.point].map(cell).join(" | ")} |`),
+		);
+	}
+	parts.push("", `#### 公開サイトの記載との違い・注意`, "", bullets(detail.discrepancies));
+	const markdown = parts.join("\n");
+	if (detail.service_id !== "sodate") return markdown;
+	// 番号付きの項が空行で分かれていると、画面では 1 項目ずつのリストになり番号がすべて 1. になる。
+	// 連続する番号付きの行の間の空行を詰めて、原文の番号（1. 2. 3. …）どおりに表示する。
+	return markdown.replace(/^(\d+\. [^\n]*)\n\n(?=\d+\. )/gm, "$1\n");
 }
 
 export function detailDocumentsFor(serviceId: string): ServiceDetailDocument[] {

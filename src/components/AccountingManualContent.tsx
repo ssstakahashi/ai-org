@@ -82,6 +82,7 @@ function Block({ block, index }: { block: BlockNode; index: number }) {
 			const Tag = block.ordered ? "ol" : "ul";
 			return (
 				<Tag
+					start={block.ordered ? block.start : undefined}
 					style={{
 						listStyleType: block.ordered ? "decimal" : "disc",
 						listStylePosition: "outside",

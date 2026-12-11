@@ -152,6 +152,8 @@ export type ServiceDetailDocument = {
 		symbol: string;
 		/** 取得日（JST） */
 		fetched_at: string;
+		/** 表示用の出典。あれば repo/path の代わりに使う（チャットで提供された文書など） */
+		label?: string;
 	};
 	matters_title: string;
 	matters_lead: string;
@@ -169,4 +171,12 @@ export type ServiceDetailDocument = {
 	unresolved: { item: string; placeholder: string; location: string }[];
 	/** 公開サイトの記載との食い違い */
 	discrepancies: string[];
+	/** 制定者（publisher）の下に続く行（所在地など） */
+	publisher_lines?: string[];
+	/** 「公開前に確定が必要な重要項目（要確認リスト）」など、文書に付いていた確認リスト */
+	review_checklist?: {
+		title: string;
+		lead: string;
+		rows: { article: string; item: string; point: string }[];
+	};
 };

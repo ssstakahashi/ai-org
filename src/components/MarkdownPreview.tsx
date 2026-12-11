@@ -108,6 +108,7 @@ function Block({ block }: { block: BlockNode }) {
 			const Tag = block.ordered ? "ol" : "ul";
 			return (
 				<Tag
+					start={block.ordered ? block.start : undefined}
 					style={{
 						// Tailwind preflight が CSS の list-style を落とすためインラインで戻す
 						listStyleType: block.ordered ? "decimal" : "disc",

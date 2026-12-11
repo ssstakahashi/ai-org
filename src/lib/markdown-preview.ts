@@ -11,7 +11,8 @@ export type BlockNode =
 	| { type: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; children: InlineNode[] }
 	| { type: "paragraph"; children: InlineNode[] }
 	| { type: "quote"; children: InlineNode[] }
-	| { type: "list"; ordered: boolean; items: InlineNode[][] }
+	| { type: "list"; ordered: boolean; items: InlineNode[][]; /** 番号付きリストの開始番号（1 以外のときだけ入る） */
+			start?: number }
 	| { type: "table"; headers: InlineNode[][]; rows: InlineNode[][][] }
 	| { type: "code"; text: string }
 	| { type: "svg"; markup: string; caption?: string }
@@ -51,7 +52,7 @@ function unorderedItem(line: string) {
 function orderedItem(line: string) {
 	const match = line.match(/^(\s*)(\d+)\.\s+(.+)$/);
 	if (!match) return null;
-	return { indent: match[1]!.length, text: match[3]! };
+	return { indent: match[1]!.length, text: match[3]!, number: Number(match[2]) };
 }
 
 function quoteText(line: string) {
@@ -457,6 +458,7 @@ export function parseMarkdownPreview(
 		const ol = orderedItem(line);
 		if (ol && ol.indent === 0) {
 			const items: InlineNode[][] = [];
+			const start = ol.number;
 			while (index < lines.length) {
 				const item = orderedItem(lines[index] ?? "");
 				if (!item || item.indent !== 0) break;
@@ -464,7 +466,7 @@ export function parseMarkdownPreview(
 				items.push(parseInline(consumed.text));
 				index = consumed.next;
 			}
-			blocks.push({ type: "list", ordered: true, items });
+			blocks.push(start !== 1 ? { type: "list", ordered: true, items, start } : { type: "list", ordered: true, items });
 			continue;
 		}
 
