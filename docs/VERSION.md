@@ -2,6 +2,10 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.106 (2026-12-11)
+
+- 全 AI が参照できる「スタジオフーズのサービス・規約」の共有ページ `/studiofoods-services`（情報メニュー）と API `GET /api/v1/company/services`（`/{id}` で 1 サービス、`?format=markdown` で Markdown）を追加した。公開サイト（www.studiofoods.net と mieru.work）から 2026-12-11 に取得した、MIERU・SODATE・HAJIMERU・システム開発・DX支援・経理受託の内容、料金、流れ、契約条件、責任境界、プライバシーポリシー、出典と取得日を載せる。利用規約と特定商取引法の表記は公開サイトに無いため「未掲載」と明記し、サイトの不整合も一覧にした。データはリポジトリ内（DB 変更なし）
+
 ## 0.0.105 (2026-12-10)
 
 - Web分析のデータを毎日 DB に蓄積するようにした。Cloudflare の日次集計（リクエスト・ページビュー・転送量・ユニーク訪問者・ステータス別・国別・ブラウザ別）と、約 31 日で消えるページ別上位 100・エラーパス上位 30・ホスト名別・端末別を、UTC 日ごとに保存する。毎日 09:30 JST に user systemd タイマー（`ai-org-web-analytics.timer`、`Persistent=true`）で取り込み、直近 3 日は毎回取り直し、抜けた日は自動で埋める。初回に取れる範囲をさかのぼって取り込んだ（日次は約 1 年、ページ別などは直近 29 日）

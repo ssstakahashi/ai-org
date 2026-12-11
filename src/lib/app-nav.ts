@@ -40,6 +40,7 @@ export const APP_NAV: AppNavItem[] = [
 			{ kind: "link", href: "/openclaw", label: "OpenClaw" },
 			{ kind: "link", href: "/api-rules", label: "API ルール" },
 			{ kind: "link", href: "/accounting-manual", label: "会計マニュアル" },
+			{ kind: "link", href: "/studiofoods-services", label: "スタジオフーズのサービス" },
 		],
 	},
 	{ kind: "apps" },

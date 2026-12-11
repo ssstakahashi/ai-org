@@ -69,6 +69,7 @@ import {
 	uploadXPostImage,
 } from "@/lib/api-v1/rest";
 import { loadApiRulesMarkdown, respondApiRulesDocument } from "@/lib/api-rules-response";
+import { respondStudiofoodsServices } from "@/lib/studiofoods-services-response";
 import { BlogRuleError, type ApiRole } from "@/lib/blog-post-rules";
 
 function allow(role: ApiRole, accepted: readonly ApiRole[]) {
@@ -121,6 +122,20 @@ export async function handleApiV1(request: NextRequest, path: string[]): Promise
 				markdown,
 				request.headers.get("accept"),
 				"html",
+			);
+		}
+		if (
+			method === "GET" &&
+			path[0] === "company" &&
+			path[1] === "services" &&
+			path.length <= 3
+		) {
+			denied(ROLE_READ);
+			return respondStudiofoodsServices(
+				requestId,
+				request.headers.get("accept"),
+				url,
+				path[2] ? decodeURIComponent(path[2]) : null,
 			);
 		}
 		if (key === "GET blog-posts") {

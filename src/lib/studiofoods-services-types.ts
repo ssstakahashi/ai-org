@@ -1,0 +1,109 @@
+/** スタジオフーズのサービス・規約の共有情報（全 AI 向け）の型。データは studiofoods-services-data.ts */
+
+export type CompanyTable = {
+	title: string;
+	headers: string[];
+	rows: string[][];
+};
+
+export type CompanyFaq = {
+	q: string;
+	a: string;
+};
+
+export type CompanySource = {
+	id: string;
+	title: string;
+	url: string;
+	/** 取得日（JST, YYYY-MM-DD） */
+	fetched_at: string;
+	/** ok = 取得して内容を反映 / not_found = 取得を試みたが無い（404） / not_fetched = 取得していない */
+	status: "ok" | "not_found" | "not_fetched";
+	note?: string;
+};
+
+export type ServiceComponent = {
+	id: string;
+	name: string;
+	status: string;
+	summary: string;
+	targets: string[];
+	features: string[];
+	source_ids: string[];
+};
+
+export type StudiofoodsService = {
+	id: string;
+	name: string;
+	category: string;
+	tagline: string;
+	summary: string;
+	/** 提供状況（アルファ版など）。サイトに記載があるものだけ */
+	status: string;
+	targets: string[];
+	contents: string[];
+	components: ServiceComponent[];
+	pricing: {
+		overview: string;
+		tables: CompanyTable[];
+		notes: string[];
+	};
+	flow: string[];
+	/** 契約期間・提供範囲・制限・責任境界など、サービスごとの条件 */
+	conditions: string[];
+	responsibility: CompanyTable | null;
+	faq: CompanyFaq[];
+	/** サイトに載っていない（または金額などが不明な）事項 */
+	unpublished: string[];
+	related_cases: string[];
+	source_ids: string[];
+};
+
+export type PrivacyPolicySection = {
+	title: string;
+	text: string;
+};
+
+export type CompanyTerms = {
+	/** 利用規約の掲載状況（結論） */
+	terms_of_use_status: string;
+	terms_of_use_checked: string[];
+	/** サイト上の「規約にあたる」記載の所在 */
+	where_conditions_are: string[];
+	privacy_policy: {
+		title: string;
+		url: string;
+		issuer: string;
+		enacted: string;
+		fetched_at: string;
+		sections: PrivacyPolicySection[];
+		issues: string[];
+	};
+	tokushoho_status: string;
+};
+
+export type StudiofoodsServicesDoc = {
+	title: string;
+	fetched_at: string;
+	company: {
+		name: string;
+		representative: string;
+		head_office: string;
+		branch: string;
+		email: string;
+		sales_email: string;
+		site: string;
+		established: string;
+		invoice_registration: string;
+		business: string[];
+		contact_flow: string;
+	};
+	overview: string[];
+	guidance_for_ai: string[];
+	services: StudiofoodsService[];
+	free_tools: { title: string; url: string; items: string[] };
+	cases: { title: string; url: string; summary: string }[];
+	terms: CompanyTerms;
+	site_issues: string[];
+	sources: CompanySource[];
+};
