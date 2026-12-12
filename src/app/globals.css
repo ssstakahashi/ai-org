@@ -2660,6 +2660,12 @@ button.ghost {
 	color: var(--muted);
 }
 
+.today-toolbar {
+	display: flex;
+	justify-content: flex-end;
+	margin-bottom: 1rem;
+}
+
 .today-day-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
