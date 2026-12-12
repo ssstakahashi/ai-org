@@ -1051,6 +1051,33 @@ a.logout-button:hover {
 	display: none;
 }
 
+/* タスクフォームの担当従業員: 選択中をアクセント色で塗り、未選択は控えめな枠線にする */
+.field-grid [aria-label="担当従業員"] .choice-option {
+	background: #fff !important;
+	border-color: var(--line) !important;
+	color: var(--muted) !important;
+	opacity: 0.75;
+}
+
+.field-grid [aria-label="担当従業員"] .choice-option:has(input:checked),
+.field-grid [aria-label="担当従業員"] .choice-option.employee-other-toggle.is-selected {
+	background: var(--accent) !important;
+	border-color: var(--accent) !important;
+	border-width: 2px;
+	padding: calc(0.45rem - 1px) calc(0.95rem - 1px);
+	color: #fff !important;
+	font-weight: 700;
+	opacity: 1;
+	box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.field-grid [aria-label="担当従業員"] .choice-option:has(input:checked)::before,
+.field-grid [aria-label="担当従業員"] .choice-option.employee-other-toggle.is-selected::before {
+	content: "✓";
+	margin-right: 0.35rem;
+	font-weight: 700;
+}
+
 .field-grid .status-option,
 .status-options .status-option {
 	display: inline-flex;
