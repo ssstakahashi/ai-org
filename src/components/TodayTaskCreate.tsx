@@ -82,6 +82,7 @@ export function TodayTaskCreateProvider({
 						action={handleCreate}
 						defaultStartAt={defaultStartAt}
 						defaultEndAt={defaultEndAt}
+						defaultStatus="approved"
 					/>
 				</div>
 			</dialog>
