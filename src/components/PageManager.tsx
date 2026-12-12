@@ -9,15 +9,6 @@ type Props = {
 	tags: Tag[];
 };
 
-function groupPagesByTag(pages: PageWithCategory[], tags: Tag[]) {
-	const groups = tags.map((tag) => ({
-		tag,
-		pages: pages.filter((page) => page.tags.some((item) => item.id === tag.id)),
-	}));
-	const untagged = pages.filter((page) => page.tags.length === 0);
-	return { groups, untagged };
-}
-
 function PageTagFields({
 	page,
 	tags,
@@ -97,41 +88,233 @@ function PageCategoryField({
 	);
 }
 
-function PageCard({ page }: { page: PageWithCategory }) {
+function PageLinks({ pages }: { pages: PageWithCategory[] }) {
+	if (pages.length === 0) return <span className="muted">—</span>;
 	return (
-		<article className="page-card">
-			<div className="page-card-head">
-				<h3>{page.title}</h3>
-				{page.path ? (
-					<Link href={page.path} className="page-card-path">
-						{page.path}
+		<span className="pages-table-links">
+			{pages.map((page) =>
+				page.path ? (
+					<Link key={page.id} href={page.path}>
+						{page.title}
 					</Link>
 				) : (
-					<span className="page-card-path muted">パス未設定</span>
-				)}
+					<span key={page.id}>{page.title}</span>
+				),
+			)}
+		</span>
+	);
+}
+
+function uniqueTags(pages: PageWithCategory[]): Tag[] {
+	const map = new Map<string, Tag>();
+	for (const page of pages) {
+		for (const tag of page.tags) map.set(tag.id, tag);
+	}
+	return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, "ja"));
+}
+
+function TagChips({ tags }: { tags: Tag[] }) {
+	if (tags.length === 0) return <span className="muted">—</span>;
+	return (
+		<span className="pages-table-chips">
+			{tags.map((tag) => (
+				<span key={tag.id} className="tag-chip" style={masterTintStyle(tag.color, tag.text_color)}>
+					{tag.name}
+				</span>
+			))}
+		</span>
+	);
+}
+
+function CategoryTable({
+	pages,
+	categories,
+}: {
+	pages: PageWithCategory[];
+	categories: Category[];
+}) {
+	const rows = categories.map((category) => ({
+		key: category.id,
+		name: category.name,
+		color: category.color,
+		pages: pages.filter((page) => page.category_id === category.id),
+	}));
+	const uncategorized = pages.filter((page) => !page.category_id);
+
+	return (
+		<section className="panel">
+			<h2>カテゴリ（{categories.length}）</h2>
+			<div className="x-schedule-scroll">
+				<table className="x-schedule-table pages-master-table">
+					<thead>
+						<tr>
+							<th>カテゴリ</th>
+							<th className="num">ページ数</th>
+							<th>ページ</th>
+							<th>使われているタグ</th>
+						</tr>
+					</thead>
+					<tbody>
+						{rows.map((row) => (
+							<tr key={row.key}>
+								<td>
+									<span className="tag-chip" style={tintStyle(row.color)}>
+										{row.name}
+									</span>
+								</td>
+								<td className="num">{row.pages.length}</td>
+								<td>
+									<PageLinks pages={row.pages} />
+								</td>
+								<td>
+									<TagChips tags={uniqueTags(row.pages)} />
+								</td>
+							</tr>
+						))}
+						{uncategorized.length > 0 ? (
+							<tr>
+								<td>
+									<span className="tag-chip">未分類</span>
+								</td>
+								<td className="num">{uncategorized.length}</td>
+								<td>
+									<PageLinks pages={uncategorized} />
+								</td>
+								<td>
+									<TagChips tags={uniqueTags(uncategorized)} />
+								</td>
+							</tr>
+						) : null}
+					</tbody>
+				</table>
 			</div>
-			{page.body ? <p className="page-card-body">{page.body}</p> : null}
-			<div className="page-card-meta">
-				{page.category_name ? (
-					<span className="tag-chip" style={tintStyle(page.category_color)}>
-						{page.category_name}
-					</span>
-				) : null}
-				{page.tags.map((tag) => (
-					<span key={tag.id} className="tag-chip" style={masterTintStyle(tag.color, tag.text_color)}>
-						{tag.name}
-					</span>
-				))}
-			</div>
-		</article>
+			<p className="field-hint">
+				カテゴリの追加・名前や色の変更は<Link href="/pages/categories">カテゴリタブ</Link>で行えます。
+			</p>
+		</section>
+	);
+}
+
+function UsedTagTable({ pages, tags }: { pages: PageWithCategory[]; tags: Tag[] }) {
+	const rows = tags
+		.map((tag) => ({
+			tag,
+			pages: pages.filter((page) => page.tags.some((item) => item.id === tag.id)),
+		}))
+		.filter((row) => row.pages.length > 0);
+	const unusedCount = tags.length - rows.length;
+
+	return (
+		<section className="panel">
+			<h2>ページで使われているタグ（{rows.length}）</h2>
+			{rows.length === 0 ? (
+				<p className="empty">ページに付いているタグはありません。</p>
+			) : (
+				<div className="x-schedule-scroll">
+					<table className="x-schedule-table pages-master-table">
+						<thead>
+							<tr>
+								<th>タグ</th>
+								<th className="num">ページ数</th>
+								<th>カテゴリ</th>
+								<th>ページ</th>
+							</tr>
+						</thead>
+						<tbody>
+							{rows.map(({ tag, pages: taggedPages }) => {
+								const categoryNames = [
+									...new Set(taggedPages.map((page) => page.category_name ?? "未分類")),
+								];
+								return (
+									<tr key={tag.id} id={`tag-${tag.id}`}>
+										<td>
+											<span className="tag-chip" style={masterTintStyle(tag.color, tag.text_color)}>
+												{tag.name}
+											</span>
+										</td>
+										<td className="num">{taggedPages.length}</td>
+										<td>{categoryNames.join("、")}</td>
+										<td>
+											<PageLinks pages={taggedPages} />
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
+				</div>
+			)}
+			<p className="field-hint">
+				タグの追加・編集・削除は<Link href="/pages/tags">タグタブ</Link>で行えます
+				{unusedCount > 0 ? `（ページに付いていないタグがほかに ${unusedCount} 件あります）` : ""}。
+			</p>
+		</section>
+	);
+}
+
+function PageListTable({ pages }: { pages: PageWithCategory[] }) {
+	return (
+		<section className="panel">
+			<h2>ページ一覧（{pages.length}）</h2>
+			{pages.length === 0 ? (
+				<p className="empty">ページがありません。下のフォームから追加してください。</p>
+			) : (
+				<div className="x-schedule-scroll">
+					<table className="x-schedule-table pages-master-table">
+						<thead>
+							<tr>
+								<th>ページ</th>
+								<th>パス</th>
+								<th>カテゴリ</th>
+								<th>タグ</th>
+								<th>説明</th>
+							</tr>
+						</thead>
+						<tbody>
+							{pages.map((page) => (
+								<tr key={page.id}>
+									<td>
+										{page.path ? <Link href={page.path}>{page.title}</Link> : page.title}
+									</td>
+									<td>
+										{page.path ? (
+											<Link href={page.path} className="page-card-path">
+												{page.path}
+											</Link>
+										) : (
+											<span className="muted">パス未設定</span>
+										)}
+									</td>
+									<td>
+										{page.category_name ? (
+											<span className="tag-chip" style={tintStyle(page.category_color)}>
+												{page.category_name}
+											</span>
+										) : (
+											<span className="muted">未分類</span>
+										)}
+									</td>
+									<td>
+										<TagChips tags={page.tags} />
+									</td>
+									<td className="pages-table-body">{page.body}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
+		</section>
 	);
 }
 
 export function PageManager({ pages, categories, tags }: Props) {
-	const { groups, untagged } = groupPagesByTag(pages, tags);
-
 	return (
 		<>
+			<CategoryTable pages={pages} categories={categories} />
+			<UsedTagTable pages={pages} tags={tags} />
+			<PageListTable pages={pages} />
+
 			<section className="panel">
 				<h2>新規ページ</h2>
 				<form action={createPage} className="task-form page-form">
@@ -155,46 +338,6 @@ export function PageManager({ pages, categories, tags }: Props) {
 						追加
 					</button>
 				</form>
-			</section>
-
-			<section className="panel">
-				<h2>タグ別一覧（{pages.length}）</h2>
-				{pages.length === 0 ? (
-					<p className="empty">ページがありません。上のフォームから追加してください。</p>
-				) : (
-					<div className="page-tag-groups">
-						{groups.map(({ tag, pages: taggedPages }) =>
-							taggedPages.length === 0 ? null : (
-								<section key={tag.id} className="page-tag-group">
-									<h3>
-										<span className="tag-chip" style={masterTintStyle(tag.color, tag.text_color)}>
-											{tag.name}
-										</span>
-										<span className="page-tag-count">{taggedPages.length}</span>
-									</h3>
-									<div className="page-card-grid">
-										{taggedPages.map((page) => (
-											<PageCard key={`${tag.id}-${page.id}`} page={page} />
-										))}
-									</div>
-								</section>
-							),
-						)}
-						{untagged.length > 0 ? (
-							<section className="page-tag-group">
-								<h3>
-									<span className="tag-chip">タグなし</span>
-									<span className="page-tag-count">{untagged.length}</span>
-								</h3>
-								<div className="page-card-grid">
-									{untagged.map((page) => (
-										<PageCard key={page.id} page={page} />
-									))}
-								</div>
-							</section>
-						) : null}
-					</div>
-				)}
 			</section>
 
 			<section className="panel">

@@ -5410,3 +5410,67 @@ a.automation-link:hover {
 	height: 100%;
 	background: var(--accent, #2563eb);
 }
+
+/* ページ管理（/pages・/pages/tags）のカテゴリ・タグのテーブル */
+.pages-master-table td {
+	vertical-align: middle;
+}
+
+.pages-master-table th.num,
+.pages-master-table td.num {
+	text-align: right;
+	white-space: nowrap;
+	width: 5rem;
+}
+
+.pages-master-table .pages-table-links,
+.pages-master-table .pages-table-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.6rem;
+}
+
+.pages-master-table .pages-table-chips {
+	gap: 0.3rem;
+}
+
+.pages-master-table td.pages-table-body {
+	color: var(--muted);
+	font-size: 0.85rem;
+	min-width: 14rem;
+}
+
+.pages-master-table .pages-tag-name-input {
+	min-width: 14rem;
+	width: 100%;
+}
+
+.pages-tag-table td {
+	padding-top: 0.4rem;
+	padding-bottom: 0.4rem;
+}
+
+.pages-tag-actions {
+	display: flex;
+	flex-wrap: nowrap;
+	gap: 0.35rem;
+	align-items: center;
+}
+
+.pages-tag-actions button {
+	padding: 0.35rem 0.7rem;
+	font-size: 0.8rem;
+	white-space: nowrap;
+}
+
+.pages-tag-filter {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	margin: 0 0 0.75rem;
+}
+
+.pages-tag-filter input {
+	max-width: 20rem;
+}
