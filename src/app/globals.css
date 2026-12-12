@@ -5474,3 +5474,46 @@ a.automation-link:hover {
 .pages-tag-filter input {
 	max-width: 20rem;
 }
+
+/* タグタブのテーブル：長いタグ名（ハッシュタグ列など）でも横にはみ出さないようにする */
+.x-schedule-scroll .x-schedule-table.pages-tag-table {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.pages-tag-table th:nth-child(1) {
+	width: 22%;
+}
+
+.pages-tag-table th:nth-child(2) {
+	width: 11rem;
+}
+
+.pages-tag-table th:nth-child(4) {
+	width: 5.5rem;
+}
+
+.pages-tag-table th:nth-child(5) {
+	width: 10%;
+}
+
+.pages-tag-table th:nth-child(6) {
+	width: 16%;
+}
+
+.pages-tag-table th:nth-child(7) {
+	width: 8.5rem;
+}
+
+.pages-tag-table .pages-tag-name-input {
+	min-width: 0;
+}
+
+.pages-tag-table .tag-chip {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.pages-tag-table td {
+	overflow-wrap: anywhere;
+}
