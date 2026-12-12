@@ -45,6 +45,8 @@ type Props = {
 	defaultStartAt?: string;
 	defaultEndAt?: string;
 	defaultStatus?: TaskStatus;
+	/** 担当タスクが多い順の従業員 ID。渡すと上位3人＋「その他」で表示する */
+	employeeIdsByTaskCount?: string[];
 	onSuccess?: () => void;
 };
 
@@ -63,6 +65,7 @@ export function TaskForm({
 	defaultStartAt = "",
 	defaultEndAt = "",
 	defaultStatus = "draft",
+	employeeIdsByTaskCount,
 	onSuccess,
 }: Props) {
 	const isEdit = Boolean(task);
@@ -94,6 +97,20 @@ export function TaskForm({
 			? defaultEmployeeId
 			: (employees[0]?.id ?? ""));
 	const selectedCategoryId = source?.category_id ?? defaultCategoryId;
+	const rankedEmployees = employeeIdsByTaskCount
+		? employeeIdsByTaskCount
+				.map((id) => employees.find((employee) => employee.id === id))
+				.filter((employee): employee is Employee => employee !== undefined)
+		: employees;
+	const useCompactEmployees = rankedEmployees.length > 3 && employees.length > 3;
+	const topEmployees = useCompactEmployees ? rankedEmployees.slice(0, 3) : employees;
+	const otherEmployees = useCompactEmployees
+		? employees.filter((employee) => !topEmployees.some((top) => top.id === employee.id))
+		: [];
+	const [checkedEmployeeId, setCheckedEmployeeId] = useState(selectedEmployeeId);
+	const otherEmployeeSelected = otherEmployees.some((employee) => employee.id === checkedEmployeeId);
+	const [otherEmployeesOpen, setOtherEmployeesOpen] = useState(otherEmployeeSelected);
+	const checkedOtherEmployee = otherEmployees.find((employee) => employee.id === checkedEmployeeId);
 	const selectedTaskGroupId = source?.task_group_id ?? "";
 	const selectedStatus =
 		!isEdit && prefillFrom?.status === "done"
@@ -247,8 +264,18 @@ export function TaskForm({
 				{employees.length === 0 ? (
 					<p className="field-hint">従業員を先に登録してください</p>
 				) : (
-					<div className="choice-options" role="radiogroup" aria-label="担当従業員">
-						{employees.map((employee) => {
+					<div
+						className="choice-options"
+						role="radiogroup"
+						aria-label="担当従業員"
+						onChange={(event) => {
+							const target = event.target;
+							if (target instanceof HTMLInputElement && target.name === "employee_id") {
+								setCheckedEmployeeId(target.value);
+							}
+						}}
+					>
+						{topEmployees.map((employee) => {
 							const employeeStyle = employeeTintStyle(
 								employee.color,
 								employee.text_color,
@@ -274,6 +301,50 @@ export function TaskForm({
 							</label>
 							);
 						})}
+						{otherEmployees.length > 0 ? (
+							<button
+								type="button"
+								className={
+									otherEmployeeSelected
+										? "choice-option employee-other-toggle is-selected"
+										: "choice-option employee-other-toggle"
+								}
+								aria-expanded={otherEmployeesOpen}
+								onClick={() => setOtherEmployeesOpen((open) => !open)}
+							>
+								{checkedOtherEmployee ? "その他: " + checkedOtherEmployee.name : "その他"}
+							</button>
+						) : null}
+						{otherEmployees.length > 0 ? (
+							<div className="employee-other-options" hidden={!otherEmployeesOpen}>
+								{otherEmployees.map((employee) => {
+									const employeeStyle = employeeTintStyle(
+										employee.color,
+										employee.text_color,
+									);
+									return (
+										<label
+											key={employee.id}
+											className={
+												employeeStyle
+													? "choice-option employee-choice-option"
+													: "choice-option"
+											}
+											style={employeeStyle}
+										>
+											<input
+												type="radio"
+												name="employee_id"
+												value={employee.id}
+												required
+												defaultChecked={employee.id === selectedEmployeeId}
+											/>
+											<span>{employee.name}</span>
+										</label>
+									);
+								})}
+							</div>
+						) : null}
 					</div>
 				)}
 			</div>

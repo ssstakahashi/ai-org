@@ -20,6 +20,7 @@ type Props = {
 	tags: Tag[];
 	tasks: TaskWithEmployee[];
 	googleTasksLastRun?: GoogleTasksLastRun | null;
+	employeeIdsByTaskCount?: string[];
 };
 
 function countSeriesTasks(tasks: TaskWithEmployee[], seriesId: string | null) {
@@ -49,6 +50,7 @@ export function TaskWorkspace({
 	tags,
 	tasks,
 	googleTasksLastRun = null,
+	employeeIdsByTaskCount,
 }: Props) {
 	const router = useRouter();
 	const createDialogRef = useRef<HTMLDialogElement>(null);
@@ -206,6 +208,7 @@ export function TaskWorkspace({
 					<TaskForm
 						key={createFormKey}
 						employees={employees}
+						employeeIdsByTaskCount={employeeIdsByTaskCount}
 						categories={categories}
 						taskGroups={taskGroups}
 						tags={tags}
@@ -264,6 +267,7 @@ export function TaskWorkspace({
 						<TaskForm
 							key={editFormKey}
 							employees={employees}
+						employeeIdsByTaskCount={employeeIdsByTaskCount}
 							categories={categories}
 							taskGroups={taskGroups}
 							tags={tags}

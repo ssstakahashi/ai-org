@@ -286,3 +286,21 @@ export function ganttSpanInDays(
 	if (startIndex < 0 || endIndex < 0) return null;
 	return { startIndex, endIndex };
 }
+
+/**
+ * タスクフォームの担当従業員ボタン用。担当しているタスクが多い順に従業員 ID を返す。
+ * 同数のときは従業員一覧の並び（sort_order、名前）を保つ。tasks には業務台帳の一覧（X投稿を含む）を渡す。
+ */
+export function rankEmployeeIdsByTaskCount(
+	employees: { id: string }[],
+	tasks: { employee_id: string }[],
+): string[] {
+	const counts = new Map<string, number>();
+	for (const task of tasks) {
+		counts.set(task.employee_id, (counts.get(task.employee_id) ?? 0) + 1);
+	}
+	return employees
+		.map((employee, index) => ({ id: employee.id, index, count: counts.get(employee.id) ?? 0 }))
+		.sort((a, b) => b.count - a.count || a.index - b.index)
+		.map((entry) => entry.id);
+}

@@ -4,6 +4,7 @@ import { completeGoogleTasksOAuth, getGoogleTasksLastRun, listCategories, listEm
 import { AppHeader } from "@/components/AppHeader";
 import { PublicHome } from "@/components/PublicHome";
 import { TaskWorkspace } from "@/components/TaskWorkspace";
+import { rankEmployeeIdsByTaskCount } from "@/lib/task-views";
 import { requestHasAppSession } from "@/lib/request-session";
 
 export const dynamic = "force-dynamic";
@@ -64,6 +65,7 @@ export default async function Home({
 				tags={tags}
 				tasks={tasks}
 				googleTasksLastRun={googleTasksLastRun}
+				employeeIdsByTaskCount={rankEmployeeIdsByTaskCount(employees, tasks)}
 			/>
 		</main>
 	);

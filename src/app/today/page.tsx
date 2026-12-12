@@ -2,7 +2,7 @@ import { listCategories, listEmployees, listTags, listTaskGroups, listTasks } fr
 import { AppHeader } from "@/components/AppHeader";
 import { TodayTaskCreateButton, TodayTaskCreateProvider } from "@/components/TodayTaskCreate";
 import { TodayTaskList } from "@/components/TodayTaskList";
-import { selectTodayTasks } from "@/lib/task-views";
+import { rankEmployeeIdsByTaskCount, selectTodayTasks } from "@/lib/task-views";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +28,7 @@ export default async function TodayTasksPage() {
 				categories={categories}
 				taskGroups={taskGroups}
 				tags={tags}
+				employeeIdsByTaskCount={rankEmployeeIdsByTaskCount(employees, tasks)}
 			>
 				<div className="today-toolbar">
 					<div className="task-actions">

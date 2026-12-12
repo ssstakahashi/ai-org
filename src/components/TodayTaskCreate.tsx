@@ -15,6 +15,7 @@ type ProviderProps = {
 	categories: Category[];
 	taskGroups: TaskGroup[];
 	tags: Tag[];
+	employeeIdsByTaskCount?: string[];
 	children: ReactNode;
 };
 
@@ -24,6 +25,7 @@ export function TodayTaskCreateProvider({
 	categories,
 	taskGroups,
 	tags,
+	employeeIdsByTaskCount,
 	children,
 }: ProviderProps) {
 	const router = useRouter();
@@ -76,6 +78,7 @@ export function TodayTaskCreateProvider({
 					<TaskForm
 						key={formKey}
 						employees={employees}
+						employeeIdsByTaskCount={employeeIdsByTaskCount}
 						categories={categories}
 						taskGroups={taskGroups}
 						tags={tags}
