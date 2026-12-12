@@ -5517,3 +5517,11 @@ a.automation-link:hover {
 .pages-tag-table td {
 	overflow-wrap: anywhere;
 }
+
+.pages-tag-table th:nth-child(2) {
+	width: 12.5rem;
+}
+
+.pages-tag-table .color-field-label {
+	white-space: nowrap;
+}
