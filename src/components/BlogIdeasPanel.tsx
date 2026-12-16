@@ -4,6 +4,7 @@ import {
 	useActionState,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -59,6 +60,8 @@ const uploadInitial: UploadBlogIdeasState = {
 
 type BlogIdeaListSort =
 	| "no"
+	| "title"
+	| "category"
 	| "updated_desc"
 	| "updated_asc"
 	| "difficulty_desc"
@@ -69,6 +72,8 @@ type BlogIdeaListSort =
 const BLOG_IDEA_LIST_SORT_OPTIONS: { value: BlogIdeaListSort; label: string; sideBusinessOnly?: boolean }[] =
 	[
 		{ value: "no", label: "No. 順" },
+		{ value: "title", label: "タイトル順" },
+		{ value: "category", label: "カテゴリ順" },
 		{ value: "updated_desc", label: "更新が新しい順" },
 		{ value: "updated_asc", label: "更新が古い順" },
 		{ value: "difficulty_desc", label: "参入障壁が高い順", sideBusinessOnly: true },
@@ -78,6 +83,24 @@ const BLOG_IDEA_LIST_SORT_OPTIONS: { value: BlogIdeaListSort; label: string; sid
 	];
 
 const SORT_STORAGE_PREFIX = "ai-org:blog-ideas-sort:";
+const FILTER_STORAGE_PREFIX = "ai-org:blog-ideas-filter:";
+
+const COVERAGE_FILTERS = ["all", "none", "blog", "x", "both"] as const;
+type CoverageFilter = (typeof COVERAGE_FILTERS)[number];
+
+type BlogIdeaListFilter = {
+	query: string;
+	coverage: CoverageFilter;
+	category: string;
+	tagId: string;
+};
+
+const EMPTY_FILTER: BlogIdeaListFilter = {
+	query: "",
+	coverage: "all",
+	category: "",
+	tagId: "",
+};
 
 function isBlogIdeaListSort(value: string): value is BlogIdeaListSort {
 	return BLOG_IDEA_LIST_SORT_OPTIONS.some((option) => option.value === value);
@@ -124,6 +147,23 @@ function sortBlogIdeaRows(
 		return list;
 	}
 
+	if (sort === "title") {
+		list.sort((a, b) => a.title.localeCompare(b.title, "ja") || tieBreak(a, b));
+		return list;
+	}
+
+	if (sort === "category") {
+		list.sort((a, b) => {
+			const ac = a.category.trim();
+			const bc = b.category.trim();
+			if (ac && bc && ac !== bc) return ac.localeCompare(bc, "ja");
+			if (ac && !bc) return -1;
+			if (!ac && bc) return 1;
+			return tieBreak(a, b);
+		});
+		return list;
+	}
+
 	const metricKey = sort.startsWith("difficulty_") ? "difficultyScore" : "monthlyUsd";
 	const desc = sort.endsWith("_desc");
 
@@ -139,6 +179,79 @@ function sortBlogIdeaRows(
 		return tieBreak(a, b);
 	});
 	return list;
+}
+
+function isCoverageFilter(value: string): value is CoverageFilter {
+	return (COVERAGE_FILTERS as readonly string[]).includes(value);
+}
+
+function readStoredSort(sheet: BlogIdeasSheetKey): BlogIdeaListSort {
+	try {
+		const stored = localStorage.getItem(`${SORT_STORAGE_PREFIX}${sheet}`);
+		if (
+			stored &&
+			isBlogIdeaListSort(stored) &&
+			(sheet === "sidebusiness" || !isSideBusinessMetricSort(stored))
+		) {
+			return stored;
+		}
+	} catch {
+		// ignore
+	}
+	return "no";
+}
+
+function readStoredFilter(sheet: BlogIdeasSheetKey): BlogIdeaListFilter {
+	try {
+		const raw = localStorage.getItem(`${FILTER_STORAGE_PREFIX}${sheet}`);
+		if (!raw) return EMPTY_FILTER;
+		const parsed = JSON.parse(raw) as Partial<BlogIdeaListFilter>;
+		return {
+			query: typeof parsed.query === "string" ? parsed.query : "",
+			coverage:
+				typeof parsed.coverage === "string" && isCoverageFilter(parsed.coverage)
+					? parsed.coverage
+					: "all",
+			category: typeof parsed.category === "string" ? parsed.category : "",
+			tagId: typeof parsed.tagId === "string" ? parsed.tagId : "",
+		};
+	} catch {
+		return EMPTY_FILTER;
+	}
+}
+
+function writeStoredFilter(sheet: BlogIdeasSheetKey, filter: BlogIdeaListFilter) {
+	try {
+		localStorage.setItem(`${FILTER_STORAGE_PREFIX}${sheet}`, JSON.stringify(filter));
+	} catch {
+		// ignore
+	}
+}
+
+function blogIdeaSearchText(row: BlogIdeaRow): string {
+	return [
+		row.no,
+		row.title,
+		row.category,
+		row.summary,
+		row.badge,
+		...row.tags.map((tag) => tag.name),
+		...row.details.flatMap((detail) => [detail.label, detail.value]),
+		...row.uses.map((use) => formatBlogIdeaUse(use)),
+	]
+		.join("\n")
+		.toLocaleLowerCase("ja");
+}
+
+function matchesNarrowFilter(
+	row: BlogIdeaRow,
+	filter: BlogIdeaListFilter,
+	searchText: string,
+): boolean {
+	if (filter.category && row.category.trim() !== filter.category) return false;
+	if (filter.tagId && !row.tags.some((tag) => tag.id === filter.tagId)) return false;
+	const tokens = filter.query.trim().toLocaleLowerCase("ja").split(/[\s\u3000]+/).filter(Boolean);
+	return tokens.every((token) => searchText.includes(token));
 }
 
 function truncate(text: string, max = 80) {
@@ -251,6 +364,13 @@ export function BlogIdeasPanel({ sheet, rows, tags }: Props) {
 	const [usePending, startUseTransition] = useTransition();
 	const [tagPending, startTagTransition] = useTransition();
 	const [listSort, setListSort] = useState<BlogIdeaListSort>("no");
+	const [listFilter, setListFilter] = useState<BlogIdeaListFilter>(EMPTY_FILTER);
+	const [prefsSheet, setPrefsSheet] = useState(sheet);
+	if (prefsSheet !== sheet) {
+		setPrefsSheet(sheet);
+		setListSort(readStoredSort(sheet));
+		setListFilter(readStoredFilter(sheet));
+	}
 	const sidePlacement = useMemo(
 		() => (sheet === "sidebusiness" ? scoreSideBusinessIdeas(rows) : null),
 		[sheet, rows],
@@ -264,10 +384,48 @@ export function BlogIdeasPanel({ sheet, rows, tags }: Props) {
 		}
 		return map;
 	}, [sheet, rows]);
-	const sortedRows = useMemo(
-		() => sortBlogIdeaRows(rows, listSort, sideBusinessMetrics),
-		[rows, listSort, sideBusinessMetrics],
-	);
+	const categoryOptions = useMemo(() => {
+		const names = new Set<string>();
+		for (const row of rows) {
+			const category = row.category.trim();
+			if (category) names.add(category);
+		}
+		return [...names].sort((a, b) => a.localeCompare(b, "ja"));
+	}, [rows]);
+	const tagOptions = useMemo(() => {
+		const byId = new Map<string, Tag>();
+		for (const row of rows) {
+			for (const tag of row.tags) byId.set(tag.id, tag);
+		}
+		return sortTags([...byId.values()]);
+	}, [rows]);
+	const searchTextById = useMemo(() => {
+		const map = new Map<string, string>();
+		for (const row of rows) map.set(row.id, blogIdeaSearchText(row));
+		return map;
+	}, [rows]);
+	const activeCategory = categoryOptions.includes(listFilter.category) ? listFilter.category : "";
+	const activeTagId = tagOptions.some((tag) => tag.id === listFilter.tagId) ? listFilter.tagId : "";
+	const narrowedRows = useMemo(() => {
+		const filter = { ...listFilter, category: activeCategory, tagId: activeTagId };
+		return rows.filter((row) =>
+			matchesNarrowFilter(row, filter, searchTextById.get(row.id) ?? ""),
+		);
+	}, [rows, listFilter, activeCategory, activeTagId, searchTextById]);
+	const coverageCounts = useMemo(() => {
+		const counts: Record<Exclude<CoverageFilter, "all">, number> = {
+			none: 0,
+			blog: 0,
+			x: 0,
+			both: 0,
+		};
+		for (const row of narrowedRows) counts[blogIdeaDraftCoverage(row.uses)] += 1;
+		return counts;
+	}, [narrowedRows]);
+	const filteredRows = useMemo(() => {
+		if (listFilter.coverage === "all") return narrowedRows;
+		return narrowedRows.filter((row) => blogIdeaDraftCoverage(row.uses) === listFilter.coverage);
+	}, [narrowedRows, listFilter.coverage]);
 	const sortOptions = useMemo(
 		() =>
 			BLOG_IDEA_LIST_SORT_OPTIONS.filter(
@@ -275,33 +433,43 @@ export function BlogIdeasPanel({ sheet, rows, tags }: Props) {
 			),
 		[sheet],
 	);
+	const activeSort = sortOptions.some((option) => option.value === listSort) ? listSort : "no";
+	const sortedRows = useMemo(
+		() => sortBlogIdeaRows(filteredRows, activeSort, sideBusinessMetrics),
+		[filteredRows, activeSort, sideBusinessMetrics],
+	);
+	const filterActive =
+		listFilter.query.trim() !== "" ||
+		listFilter.coverage !== "all" ||
+		activeCategory !== "" ||
+		activeTagId !== "";
 
-	useEffect(() => {
-		try {
-			const stored = localStorage.getItem(`${SORT_STORAGE_PREFIX}${sheet}`);
-			if (stored && isBlogIdeaListSort(stored)) {
-				setListSort(stored);
-				return;
-			}
-		} catch {
-			// ignore
-		}
-		setListSort("no");
+	useLayoutEffect(() => {
+		setListSort(readStoredSort(sheet));
+		setListFilter(readStoredFilter(sheet));
 	}, [sheet]);
 
-	useEffect(() => {
-		if (sheet !== "sidebusiness" && isSideBusinessMetricSort(listSort)) {
-			setListSort("no");
-		}
-	}, [sheet, listSort]);
-
-	useEffect(() => {
+	function changeListSort(value: BlogIdeaListSort) {
+		setListSort(value);
 		try {
-			localStorage.setItem(`${SORT_STORAGE_PREFIX}${sheet}`, listSort);
+			localStorage.setItem(`${SORT_STORAGE_PREFIX}${sheet}`, value);
 		} catch {
 			// ignore
 		}
-	}, [sheet, listSort]);
+	}
+
+	function changeListFilter(patch: Partial<BlogIdeaListFilter>) {
+		setListFilter((current) => {
+			const next = { ...current, ...patch };
+			writeStoredFilter(sheet, next);
+			return next;
+		});
+	}
+
+	function clearListFilter() {
+		setListFilter(EMPTY_FILTER);
+		writeStoredFilter(sheet, EMPTY_FILTER);
+	}
 	const detailPlacement =
 		detailing && sidePlacement
 			? (sidePlacement.points.find((point) => point.id === detailing.id) ?? null)
@@ -420,19 +588,20 @@ export function BlogIdeasPanel({ sheet, rows, tags }: Props) {
 		<section className="panel">
 			<div className="panel-head">
 				<h2>
-					{BLOG_IDEAS_SHEET_LABEL[sheet]}（{rows.length}）
+					{BLOG_IDEAS_SHEET_LABEL[sheet]}（
+					{filterActive ? `${sortedRows.length} / ${rows.length}` : rows.length}）
 				</h2>
 				<div className="task-actions">
 					{rows.length > 0 ? (
 						<label className="requirement-app-sort-field">
-							<span className="sr-only">並び替え</span>
+							<span className="requirement-list-sort-label">並び替え</span>
 							<select
 								className="requirement-app-sort"
-								value={listSort}
+								value={activeSort}
 								aria-label="ネタ一覧の並び替え"
 								onChange={(event) => {
 									const value = event.target.value;
-									if (isBlogIdeaListSort(value)) setListSort(value);
+									if (isBlogIdeaListSort(value)) changeListSort(value);
 								}}
 							>
 								{sortOptions.map((option) => (
@@ -451,13 +620,114 @@ export function BlogIdeasPanel({ sheet, rows, tags }: Props) {
 			<div className="x-schedule">
 				<BlogIdeasUpload key={sheet} sheet={sheet} />
 
+				{rows.length > 0 ? (
+					<div className="apps-filters">
+						<div className="apps-filter-row">
+							<p className="apps-filter-label">キーワード</p>
+							<input
+								type="search"
+								value={listFilter.query}
+								placeholder="タイトル、概要、詳細、タグ"
+								aria-label="キーワードで絞り込み"
+								onChange={(event) => changeListFilter({ query: event.target.value })}
+							/>
+						</div>
+						<div className="apps-filter-row">
+							<p className="apps-filter-label">下書き</p>
+							<div className="view-tabs" role="group" aria-label="下書きで絞り込み">
+								<button
+									type="button"
+									className={listFilter.coverage === "all" ? "view-tab active" : "view-tab"}
+									aria-pressed={listFilter.coverage === "all"}
+									onClick={() => changeListFilter({ coverage: "all" })}
+								>
+									すべて（{narrowedRows.length}）
+								</button>
+								{(["none", "blog", "x", "both"] as const).map((coverage) => {
+									const active = listFilter.coverage === coverage;
+									return (
+										<button
+											key={coverage}
+											type="button"
+											className={active ? "view-tab active" : "view-tab"}
+											aria-pressed={active}
+											onClick={() => changeListFilter({ coverage })}
+										>
+											{BLOG_IDEA_DRAFT_COVERAGE_LABEL[coverage]}（{coverageCounts[coverage]}）
+										</button>
+									);
+								})}
+							</div>
+						</div>
+						{categoryOptions.length > 0 || tagOptions.length > 0 ? (
+							<div className="requirement-list-toolbar">
+								{categoryOptions.length > 0 ? (
+									<label className="requirement-app-sort-field">
+										<span className="requirement-list-sort-label">カテゴリ</span>
+										<select
+											className="requirement-app-sort"
+											value={activeCategory}
+											aria-label="カテゴリで絞り込み"
+											onChange={(event) => changeListFilter({ category: event.target.value })}
+										>
+											<option value="">すべて</option>
+											{categoryOptions.map((category) => (
+												<option key={category} value={category}>
+													{category}
+												</option>
+											))}
+										</select>
+									</label>
+								) : null}
+								{tagOptions.length > 0 ? (
+									<label className="requirement-app-sort-field">
+										<span className="requirement-list-sort-label">タグ</span>
+										<select
+											className="requirement-app-sort"
+											value={activeTagId}
+											aria-label="タグで絞り込み"
+											onChange={(event) => changeListFilter({ tagId: event.target.value })}
+										>
+											<option value="">すべて</option>
+											{tagOptions.map((tag) => (
+												<option key={tag.id} value={tag.id}>
+													{tag.name}
+												</option>
+											))}
+										</select>
+									</label>
+								) : null}
+							</div>
+						) : null}
+						{filterActive ? (
+							<div>
+								<button type="button" onClick={clearListFilter}>
+									絞り込み解除
+								</button>
+							</div>
+						) : null}
+					</div>
+				) : null}
+
 				{sheet === "sidebusiness" ? (
-					<SideBusinessQuadrantMap rows={rows} onSelect={openDetail} />
+					<>
+						{filterActive ? (
+							<p className="field-hint">4象限は、絞り込み前の全件です。</p>
+						) : null}
+						<SideBusinessQuadrantMap rows={rows} onSelect={openDetail} />
+					</>
 				) : null}
 
 				{rows.length === 0 ? (
 					<p className="empty">
 						{BLOG_IDEAS_SHEET_LABEL[sheet]} のネタはまだありません。
+					</p>
+				) : sortedRows.length === 0 ? (
+					<p className="empty">
+						条件に合うネタはありません。{" "}
+						<button type="button" onClick={clearListFilter}>
+							絞り込み解除
+						</button>
 					</p>
 				) : (
 					<div className="x-schedule-scroll">

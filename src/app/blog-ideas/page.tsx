@@ -13,7 +13,7 @@ export default async function BlogIdeasPage() {
 		<main className="page page-wide">
 			<AppHeader
 				title="ネタ"
-				lede="CSV でネタを取り込みます。一覧の「下書き」列で転用状況が分かり、各ネタにタグを付けられます。"
+				lede="CSV でネタを取り込みます。一覧はキーワード・下書き・カテゴリ・タグで絞り込めます。並び替えはタブごとに残ります。"
 			/>
 			<BlogIdeasManager ideas={ideas} tags={tags} />
 		</main>
