@@ -2,6 +2,10 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.121 (2026-12-22)
+
+- Web分析（`/web-analytics`）に、ゾーンに無い Pages ホスト（既定 `kurayoshi-climb.pages.dev`）のタブを追加した。アカウントの HTTP リクエストのうち人のアクセスを集計し、同じ日次テーブルへ蓄積する。ページビューは HTML っぽいパスのリクエスト数。ユニーク訪問者・訪問数・国・端末は「—」。読むには `CF_ANALYTICS_API_TOKEN` の Account Analytics Read が必要
+
 ## 0.0.120 (2026-12-17)
 
 - ネタ一覧（`/blog-ideas`）に、キーワード・下書き・カテゴリ・タグの絞り込みを追加した。並び替えにタイトル順・カテゴリ順を追加し、絞り込みと並び替えはタブごとにブラウザへ保存する。画面と仕様書のみ。DB 変更なし

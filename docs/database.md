@@ -142,6 +142,7 @@ erDiagram
 - **web_analytics_daily_dim**: PK `(zone_id, date, kind, key)`。`kind` は `status`（コード別）・`country`（上位 30、`bytes` あり）・`browser`（`page_views`）が日次集計の map、`host`（上位 30）・`device` が adaptive（サンプリング、人のアクセスのみ、`visits` あり）。
 - **web_analytics_daily_page**: PK `(zone_id, date, host, path)`。HTML 系ページの日ごと上位 100（`requests`・`visits`）。
 - **web_analytics_daily_error**: PK `(zone_id, date, host, path, status)`。4xx/5xx パスの日ごと上位 30。
+- **Pages ホスト**（既定 `kurayoshi-climb.pages.dev`）: 同じテーブル。`zone_id` は `pages-host:<hostname>`。元データは Analytics SQL の `events.httpRequests`（`requestSource = eyeball`、保持約 31 日、取り込みは直近 29 日）。`page_views` は HTML っぽいパスのリクエスト数。`uniques`・`cached_*`・`threats` は 0。`visits` は 0（画面では「—」）。`kind` は `status` と `host` のみ（`country` / `browser` / `device` は入れない）。
 
 ## 3. Google Sheets（DB 外）
 

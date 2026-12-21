@@ -101,6 +101,10 @@ export type CfZoneInsights = {
 	detailSince: string | null;
 	/** 画面に出す注記 */
 	notes: string[];
+	/** Pages ホストなど、ユニーク訪問者が取れないとき true */
+	omitUniques?: boolean;
+	/** ページ別の訪問数が取れないとき true */
+	omitVisits?: boolean;
 };
 
 export type CfWebAnalyticsInsights = {

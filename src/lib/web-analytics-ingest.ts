@@ -4,6 +4,7 @@ import {
 	resolveAnalyticsZones,
 	type CfZoneSummary,
 } from "@/lib/cloudflare-analytics";
+import { ingestPagesHostZone, listPagesHostZones } from "@/lib/web-analytics-pages-host";
 import {
 	replaceDailyDetail,
 	upsertDailyRows,
@@ -528,6 +529,31 @@ export async function runWebAnalyticsIngest(
 	const results: WaZoneIngestResult[] = [];
 	for (const zone of zones) {
 		results.push(await ingestZone(env.DB, apiToken, zone, today, options.backfill ?? false, now));
+	}
+	const accountId = (env.CF_ACCOUNT_ID ?? process.env.CF_ACCOUNT_ID)?.trim() ?? "";
+	for (const zone of listPagesHostZones(env)) {
+		if (!accountId) {
+			results.push({
+				zone: zone.name,
+				dailyRange: null,
+				dailyRows: 0,
+				detailDays: 0,
+				truncatedDays: [],
+				errors: ["CF_ACCOUNT_ID が未設定です"],
+			});
+			continue;
+		}
+		results.push(
+			await ingestPagesHostZone(
+				env.DB,
+				apiToken,
+				accountId,
+				zone,
+				today,
+				options.backfill ?? false,
+				now,
+			),
+		);
 	}
 	return { today, zones: results, ok: results.every((zone) => zone.errors.length === 0) };
 }

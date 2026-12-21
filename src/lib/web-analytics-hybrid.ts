@@ -24,6 +24,12 @@ import {
 	type WaDetail,
 } from "@/lib/web-analytics-ingest";
 import {
+	createPagesHostLiveSource,
+	listPagesHostZones,
+	PAGES_HOST_NOTE,
+	type PagesHostLiveSource,
+} from "@/lib/web-analytics-pages-host";
+import {
 	loadStoredCoverage,
 	loadStoredDays,
 	loadStoredDims,
@@ -125,18 +131,24 @@ async function buildZoneFromStore(
 	rangeDays: number,
 	now: Date,
 	warnings: string[],
+	source?: PagesHostLiveSource,
 ): Promise<CfZoneInsights | null> {
 	const coverage = await loadStoredCoverage(db, zone.id);
-	if (!coverage.dailyOldest) return null;
+	if (!coverage.dailyOldest && !source) return null;
 
 	const today = utcDateKey(now);
 	const yesterday = shiftUtcDate(today, -1);
 	const currentSince = shiftUtcDate(today, -(rangeDays - 1));
 	const previousUntil = shiftUtcDate(currentSince, -1);
 	const previousSince = shiftUtcDate(previousUntil, -(rangeDays - 1));
-	const liveDailyOldest = shiftUtcDate(today, -WA_DAILY_MAX_BACK_DAYS);
-	const liveDetailOldest = shiftUtcDate(today, -WA_DETAIL_MAX_BACK_DAYS);
+	const dailyMaxBack = source?.dailyMaxBackDays ?? WA_DAILY_MAX_BACK_DAYS;
+	const detailMaxBack = source?.detailMaxBackDays ?? WA_DETAIL_MAX_BACK_DAYS;
+	const liveDailyOldest = shiftUtcDate(today, -dailyMaxBack);
+	const liveDetailOldest = shiftUtcDate(today, -detailMaxBack);
 	const notes: string[] = [];
+	const warnOnce = (message: string) => {
+		if (!warnings.includes(message)) warnings.push(message);
+	};
 
 	// ---- 日次 ----
 	const stored = await loadStoredDays(db, zone.id, previousSince, yesterday);
@@ -156,7 +168,8 @@ async function buildZoneFromStore(
 			serverError: day.serverError,
 		});
 	}
-	const expectedSince = previousSince > coverage.dailyOldest ? previousSince : coverage.dailyOldest;
+	const oldestStored = coverage.dailyOldest ?? liveDailyOldest;
+	const expectedSince = previousSince > oldestStored ? previousSince : oldestStored;
 	const missing = listUtcDates(expectedSince, yesterday).filter((date) => !dayMap.has(date));
 	let liveSince = today;
 	if (missing.length > 0) {
@@ -164,7 +177,9 @@ async function buildZoneFromStore(
 	}
 	const liveCountry = new Map<string, { requests: number; visits: number | null }>();
 	try {
-		const liveRows = await fetchDailyRows(apiToken, zone.id, liveSince, today);
+		const liveRows = source
+			? await source.fetchDailyRows(liveSince, today)
+			: await fetchDailyRows(apiToken, zone.id, liveSince, today);
 		let filled = 0;
 		for (const row of liveRows) {
 			if (row.date !== today && dayMap.has(row.date)) continue;
@@ -181,7 +196,9 @@ async function buildZoneFromStore(
 		}
 		if (filled > 0) notes.push(`蓄積に無い ${filled} 日分の日次は Cloudflare から直接取得しました。`);
 	} catch (error) {
-		warnings.push(`${zone.name}: 今日の分の取得に失敗しました（${error instanceof Error ? error.message : String(error)}）`);
+		const message = error instanceof Error ? error.message : String(error);
+		if (source) warnOnce(`${zone.name}: ${message}`);
+		else warnings.push(`${zone.name}: 今日の分の取得に失敗しました（${message}）`);
 	}
 	const allDays = [...dayMap.values()].sort((a, b) => a.date.localeCompare(b.date));
 	const days = allDays.filter((day) => day.date >= currentSince);
@@ -204,13 +221,15 @@ async function buildZoneFromStore(
 		const key = `${since}..${until}`;
 		let promise = liveCache.get(key);
 		if (!promise) {
-			promise = fetchDetailWindow(
-				apiToken,
-				zone.id,
-				utcDayStartIso(since),
-				utcDayStartIso(shiftUtcDate(until, 1)),
-				{ pageLimit: null, errorLimit: null },
-			);
+			promise = source
+				? source.fetchDetailWindow(since, until)
+				: fetchDetailWindow(
+						apiToken,
+						zone.id,
+						utcDayStartIso(since),
+						utcDayStartIso(shiftUtcDate(until, 1)),
+						{ pageLimit: null, errorLimit: null },
+					);
 			liveCache.set(key, promise);
 		}
 		return promise;
@@ -240,9 +259,9 @@ async function buildZoneFromStore(
 			try {
 				addLiveDetail(agg, await liveDetail(liveFrom, until));
 			} catch (error) {
-				warnings.push(
-					`${zone.name}: ページ別などの直接取得に失敗しました（${error instanceof Error ? error.message : String(error)}）`,
-				);
+				const message = error instanceof Error ? error.message : String(error);
+				if (source) warnOnce(`${zone.name}: ${message}`);
+				else warnings.push(`${zone.name}: ページ別などの直接取得に失敗しました（${message}）`);
 			}
 		}
 		return agg;
@@ -358,6 +377,45 @@ export async function fetchWebAnalyticsInsightsHybrid(
 			};
 		}),
 	);
-	return { rangeDays, zones: results, warnings, fetchedAt: now.toISOString() };
+	const accountId = (env.CF_ACCOUNT_ID ?? process.env.CF_ACCOUNT_ID)?.trim() ?? "";
+	const pagesZones = listPagesHostZones(env);
+	const pagesResults = await Promise.all(
+		pagesZones.map(async (zone) => {
+			const source = createPagesHostLiveSource(apiToken, accountId, zone.name);
+			try {
+				const stored = await buildZoneFromStore(
+					env.DB,
+					apiToken,
+					zone,
+					rangeDays,
+					now,
+					warnings,
+					source,
+				);
+				if (!stored) return null;
+				if (source.wasTruncated()) {
+					warnings.push(`${zone.name}: パス別の取得が上限に達したため、件数が少ないパスは含まれていないことがあります`);
+				}
+				return {
+					...stored,
+					omitUniques: true,
+					omitVisits: true,
+					notes: [PAGES_HOST_NOTE, ...stored.notes],
+				};
+			} catch (error) {
+				console.error("web analytics pages host failed", zone.name, error);
+				warnings.push(
+					`${zone.name}: ${error instanceof Error ? error.message : String(error)}`,
+				);
+				return null;
+			}
+		}),
+	);
+	return {
+		rangeDays,
+		zones: [...results, ...pagesResults.filter((zone) => zone !== null)],
+		warnings,
+		fetchedAt: now.toISOString(),
+	};
 }
 

@@ -103,7 +103,7 @@ export async function runGoogleTasksCron() {
  * runner: program
  * status: active
  * trigger: systemd timer（毎日 09:30 JST、Persistent）
- * summary: Cloudflare の日次集計（合計・ステータス・国・ブラウザ）と、約 31 日で消えるページ別・エラー・ホスト・端末を UTC 日ごとに PostgreSQL へ upsert する。直近 3 日は毎回取り直し、抜けた日は自動で埋める。
+ * summary: Cloudflare の日次集計（合計・ステータス・国・ブラウザ）と、約 31 日で消えるページ別・エラー・ホスト・端末を UTC 日ごとに PostgreSQL へ upsert する。ゾーンに無い Pages ホスト（既定は kurayoshi-climb.pages.dev）はアカウントの HTTP リクエスト（人のアクセス）から同じテーブルへ入れる。直近 3 日は毎回取り直し、抜けた日は自動で埋める。
  * location: scripts/run-cron.ts web-analytics → runWebAnalyticsCron → runWebAnalyticsIngest
  * href: /web-analytics
  */

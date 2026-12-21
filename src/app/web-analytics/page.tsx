@@ -73,7 +73,7 @@ export default async function WebAnalyticsPage({
 		<main className="page page-wide">
 			<AppHeader
 				title="Web分析"
-				lede="Cloudflare の HTTP トラフィックを、全ドメインのまとめとドメインごとのタブで見ます。過去の日は毎日 09:30（日本時間）に蓄積したデータ、今日の分は Cloudflare から直接取得しています。次の改善の候補は、データから機械的に出しています。"
+				lede="Cloudflare の HTTP トラフィックを、全ドメインのまとめとドメインごとのタブで見ます。ゾーンに加えて、Pages の kurayoshi-climb.pages.dev も別タブです。過去の日は毎日 09:30（日本時間）に蓄積したデータ、今日の分は Cloudflare から直接取得しています。次の改善の候補は、データから機械的に出しています。"
 			/>
 
 			<section className="panel wa-period">

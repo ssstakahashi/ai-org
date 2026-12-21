@@ -559,7 +559,7 @@ export function WebAnalyticsDomain({
 										<tr key={pageLabel(page.host, page.path)}>
 											<td className="wa-path">{pageLabel(page.host, page.path)}</td>
 											<td>{formatCount(page.requests)}</td>
-											<td>{formatCount(page.visits)}</td>
+											<td>{insights.omitVisits ? "—" : formatCount(page.visits)}</td>
 										</tr>
 									))}
 								</tbody>
@@ -623,9 +623,11 @@ export function WebAnalyticsDomain({
 				</div>
 				<p className="wa-muted">
 					参照元（どこから来たか）は、この Cloudflare のプランでは取得できないため表示していません。
-					{insights.source === "stored"
-						? "端末別・ホスト名別はサンプリングされたデータ（人のアクセスのみ）、国別は日次集計の全リクエストです（訪問数は無し）。"
-						: "端末別・国別・ホスト名別は、サンプリングされたデータです。"}
+					{insights.omitUniques
+						? "ユニーク訪問者・訪問数・国・端末は、このホストの集計では取れません。"
+						: insights.source === "stored"
+							? "端末別・ホスト名別はサンプリングされたデータ（人のアクセスのみ）、国別は日次集計の全リクエストです（訪問数は無し）。"
+							: "端末別・国別・ホスト名別は、サンプリングされたデータです。"}
 				</p>
 			</section>
 
@@ -658,7 +660,11 @@ export function WebAnalyticsDomain({
 										<td className="when">{day.date}</td>
 										<td>{formatCount(day.requests)}</td>
 										<td>{formatCount(day.pageViews)}</td>
-										<td>{day.uniques === undefined ? "—" : formatCount(day.uniques)}</td>
+										<td>
+											{insights.omitUniques || day.uniques === undefined
+												? "—"
+												: formatCount(day.uniques)}
+										</td>
 										<td>{formatCount(day.clientError)}</td>
 										<td>{formatCount(day.serverError)}</td>
 										<td>

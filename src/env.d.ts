@@ -42,6 +42,11 @@ interface CloudflareEnv {
 	CF_ANALYTICS_ZONES?: string;
 	/** カンマ区切り。HTTP ホスト名別表で表示する Host のみ（未設定なら上位をすべて） */
 	CF_ANALYTICS_HTTP_HOSTS?: string;
+	/**
+	 * ゾーンに無い Pages ホスト（カンマ区切り）。未設定なら kurayoshi-climb.pages.dev。
+	 * 空文字は追加しない。取得には Account Analytics Read が必要。
+	 */
+	CF_ANALYTICS_PAGES_HOSTS?: string;
 	CF_WORKER_NAME?: string;
 	NEXTJS_ENV?: string;
 	DATABASE_URL?: string;
