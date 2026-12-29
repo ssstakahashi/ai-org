@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { BlogPostStatus } from "@/lib/types";
 
-export const API_ROLES = ["reader", "reviewer", "writer", "publisher", "admin"] as const;
+export const API_ROLES = ["reader", "reviewer", "writer", "publisher", "admin", "market_researcher", "content_proposer"] as const;
 export type ApiRole = (typeof API_ROLES)[number];
 
 export class BlogRuleError extends Error {

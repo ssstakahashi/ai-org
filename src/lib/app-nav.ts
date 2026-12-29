@@ -54,5 +54,6 @@ export const APP_NAV: AppNavItem[] = [
 			{ kind: "link", href: "/automations", label: "自動化一覧" },
 		],
 	},
+	{ kind: "link", href: "/sales", label: "販売・市場調査" },
 	{ kind: "link", href: "/pages", label: "ページ管理" },
 ];

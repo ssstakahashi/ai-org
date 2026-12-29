@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { runBlogStatusReconcile } from "../src/lib/blog-status-reconcile";
-import { runGoogleTasksCron, runWebAnalyticsCron, runXDueCron } from "../src/lib/scheduled-jobs";
+import { runGoogleTasksCron, runSalesDelayCheckCron, runWebAnalyticsCron, runXDueCron } from "../src/lib/scheduled-jobs";
 
 function loadEnvFile(file: string) {
 	if (!existsSync(file)) return;
@@ -34,6 +34,9 @@ async function main() {
 		await runBlogStatusReconcile();
 	} else if (job === "web-analytics") {
 		const ok = await runWebAnalyticsCron({ backfill: process.argv.includes("--backfill") });
+		if (!ok) process.exitCode = 1;
+	} else if (job === "sales-delay-check") {
+		const ok = await runSalesDelayCheckCron();
 		if (!ok) process.exitCode = 1;
 	} else {
 		console.error(

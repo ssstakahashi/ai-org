@@ -3,6 +3,7 @@ import { getDb } from "@/lib/db";
 import { notifyOps } from "@/lib/ops-alerts";
 import {
 	ROLE_ADMIN,
+	ROLE_BLOG_IDEAS_READ,
 	ROLE_PUBLISH,
 	ROLE_READ,
 	ROLE_REVIEW,
@@ -11,6 +12,7 @@ import {
 	consumeRateLimit,
 	roleAllowed,
 } from "@/lib/api-v1/auth";
+import { handleSalesApiV1 } from "@/lib/api-v1/sales";
 import {
 	countBlogPosts,
 	createPostComment,
@@ -195,15 +197,15 @@ export async function handleApiV1(request: NextRequest, path: string[]): Promise
 			return apiJson(await patchComment(db, decodeURIComponent(path[1] ?? ""), await readJson(request), actor), 200, requestId);
 		}
 		if (key === "GET blog-ideas") {
-			denied(ROLE_READ);
+			denied(ROLE_BLOG_IDEAS_READ);
 			return apiJson(await listIdeas(db, url, parsePage(url)), 200, requestId);
 		}
 		if (key === "GET blog-ideas/count") {
-			denied(ROLE_READ);
+			denied(ROLE_BLOG_IDEAS_READ);
 			return apiJson(await countIdeas(db), 200, requestId);
 		}
 		if (method === "GET" && path[0] === "blog-ideas" && path.length === 2 && path[1] !== "count") {
-			denied(ROLE_READ);
+			denied(ROLE_BLOG_IDEAS_READ);
 			return apiJson(await getIdea(db, decodeURIComponent(path[1] ?? "")), 200, requestId);
 		}
 		if (key === "POST blog-ideas") {
@@ -454,6 +456,10 @@ export async function handleApiV1(request: NextRequest, path: string[]): Promise
 		if (key === "POST ingest-reports") {
 			denied(ROLE_WRITE);
 			return apiJson(await reportIngest(db, await readJson(request), actor), 200, requestId);
+		}
+		if (path[0] === "market-research" || path[0] === "sales") {
+			const salesResponse = await handleSalesApiV1(request, path, actor, requestId);
+			if (salesResponse) return salesResponse;
 		}
 		return apiError(404, "not_found", "API が見つかりません", requestId);
 	} catch (error) {

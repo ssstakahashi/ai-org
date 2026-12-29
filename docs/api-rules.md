@@ -225,3 +225,34 @@ curl -sS -X PUT {{API_V1_BASE}}/diary/today \
 ブログ画像 API（`mieru-storage-backend` の `/api/v1/blog_images`）は ai-org では変更しない。
 
 App 要件 export のクエリと手順: [cursor-automation-app-requirements.md](./cursor-automation-app-requirements.md)。
+
+## 販売プラットフォーム調査・出品管理（`/market-research/*`・`/sales/*`）
+
+- **限定ロール（`API_KEYS`）**: `market_researcher`（Muse：本機能データ＋ネタ帳の読み取り、調査回・観測値・商品化候補・週報の書き込み、改訂案提出）、`content_proposer`（Gemini / Grok：本機能データの読み取り、改訂案提出）。既存 `reader` 以上も読み取り可能。
+- **作者判定**: `author_agent` は API キー名（`muse` / `gemini` / `grok`、管理者は `human`）からサーバーが判定。別人指定は 403。
+- **承認・公開・初版登録**: 画面（セッション認証）または `admin` ロールのみ。AI キーからは 403。
+- **未知の項目**: 400 `validation`。1 リクエスト最大 1MB、スナップショット一括保存は最大 50 件（超過時は 413 `payload_too_large`）。
+
+| メソッド | パス | 権限 | 概要 |
+|---|---|---|---|
+| `GET` | `/market-research/config?platform=booth` | 読取可 | 有効な調査条件、継続追跡商品、自社出品、収集ルール |
+| `PUT` | `/market-research/watch-queries/{id}` | admin | 調査条件の登録・変更 |
+| `PUT` / `PATCH` | `/market-research/runs/{id}` | market_researcher / admin | 調査回の開始・再開（30分リース）、進捗・完了・partial・failed（異常時は業務台帳と `ops_alerts` へ自動連携） |
+| `GET` | `/market-research/runs`、`/market-research/runs/{id}` | 読取可 | 調査回一覧・詳細 |
+| `POST` | `/market-research/runs/{id}/snapshots` | market_researcher / admin | 最大 50 件の観測値一括保存（同日再送は数値保持＋欠損補完＋順位統合、公開差分時は `drift_detected`＋台帳連携） |
+| `GET` | `/market-research/items`、`/market-research/items/{id}/snapshots` | 読取可 | 観測対象一覧・時系列スナップショット |
+| `GET` | `/market-research/rankings?platform=&week=&topic=` | 読取可 | 注目スコア・急上昇・累積人気・新着初速・価格帯（中央値/Q1/Q3）・タグ傾向 |
+| `PUT` / `GET` | `/market-research/opportunities/{id}`、`/market-research/opportunities` | market_researcher / 読取可 | 商品化候補の作成（上書き不可）・一覧 |
+| `POST` | `/market-research/opportunities/{id}/updates` | market_researcher / admin | 既存候補への根拠・所見追記（`client_request_id` で重複防止） |
+| `POST` | `/market-research/opportunities/{id}/decision` | admin | 承認・保留・却下・工程更新（承認時にネタ帳 `sidebusiness` へ登録可） |
+| `PUT` / `GET` | `/market-research/reports/{week}` | market_researcher / 読取可 | 横断週報の保存（更新時は `base_version` 必須・台帳レビュータスク自動作成）・取得 |
+| `GET` / `POST` | `/sales/products` | 読取可 / admin | 自社商品一覧・登録 |
+| `GET` / `POST` | `/sales/listings` | 読取可 / admin | 自社出品一覧・初版同時作成 |
+| `GET` | `/sales/listings/{id}` | 読取可 | 現行版・公開版との同期状態・未審査改訂案（stale 算出付き） |
+| `POST` / `GET` | `/sales/listings/{id}/revisions`、`/sales/listings/{id}/revisions/{revision_id}` | proposer / 読取可 | 改訂案提出（`client_request_id` 冪等・`base_version` 楽観的ロック）・履歴・現行版差分 |
+| `POST` | `/sales/listings/{id}/revisions/{revision_id}/decision` | admin | 改訂案の採用（`FOR UPDATE` ロック＋stale 拒否 409）・却下 |
+| `POST` | `/sales/listings/{id}/publications` | admin | 採用済み版の外部サイト公開・更新・非公開記録 |
+| `PUT` | `/sales/listings/{id}/performance/{week}` | admin | 自社の週次実売上（注文数・売上・手数料・閲覧）登録 |
+
+- `GET /x-posts` の一覧ページングカーソルは更新で変わらない `created_at` + `id` を使用（取得中の更新による取りこぼし防止）。
+- `GET /export` に販売・市場調査の 13 テーブルを含む。

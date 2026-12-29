@@ -2,6 +2,11 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.122 (2026-12-29)
+
+- 販売プラットフォーム調査・出品管理（BOOTH / note）機能を追加（PostgreSQL 13テーブル、`/api/v1/market-research/*`、`/api/v1/sales/*`、限定ロール `market_researcher` / `content_proposer`、業務台帳自動連携、`/sales` 画面一式、`/export` 対象追加）
+- `GET /api/v1/x-posts` の一覧ページングカーソルを `created_at` + `id` に変更し、取得中の更新による取りこぼしを修正
+
 ## 0.0.121 (2026-12-22)
 
 - Web分析（`/web-analytics`）に、ゾーンに無い Pages ホスト（既定 `kurayoshi-climb.pages.dev`）のタブを追加した。アカウントの HTTP リクエストのうち人のアクセスを集計し、同じ日次テーブルへ蓄積する。ページビューは HTML っぽいパスのリクエスト数。ユニーク訪問者・訪問数・国・端末は「—」。読むには `CF_ANALYTICS_API_TOKEN` の Account Analytics Read が必要

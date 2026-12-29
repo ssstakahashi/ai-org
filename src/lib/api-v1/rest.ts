@@ -503,9 +503,18 @@ export async function listX(db: D1Database, url: URL, page: PageQuery) {
 		filters.push("status = ?");
 		binds.push(dbXStatus(status));
 	}
-	const paging = pageClause(page, "updated_at");
-	const whereParts = [...filters, paging.sql.replace(/^ AND /, "")].filter(Boolean);
-	const whereSql = whereParts.length > 0 ? `WHERE ${whereParts.join(" AND ")}` : "";
+	// カーソルは更新で変わらない created_at + id を使い、取得中の更新による取りこぼしを防ぐ
+	const pageFilters: string[] = [...filters];
+	const pageBinds: string[] = [...binds];
+	if (page.updatedSince) {
+		pageFilters.push("updated_at >= ?");
+		pageBinds.push(page.updatedSince);
+	}
+	if (page.cursor) {
+		pageFilters.push("(created_at < ? OR (created_at = ? AND id < ?))");
+		pageBinds.push(page.cursor.updatedAt, page.cursor.updatedAt, page.cursor.id);
+	}
+	const whereSql = pageFilters.length > 0 ? `WHERE ${pageFilters.join(" AND ")}` : "";
 	const countRow = await db
 		.prepare(
 			`SELECT COUNT(*) AS count FROM x_posts ${
@@ -515,8 +524,8 @@ export async function listX(db: D1Database, url: URL, page: PageQuery) {
 		.bind(...binds, ...(page.updatedSince ? [page.updatedSince] : []))
 		.first<{ count: number }>();
 	const { results } = await db
-		.prepare(`${X_POST_SELECT} ${whereSql} ORDER BY updated_at DESC, id DESC LIMIT ?`)
-		.bind(...binds, ...paging.binds, page.limit)
+		.prepare(`${X_POST_SELECT} ${whereSql} ORDER BY created_at DESC, id DESC LIMIT ?`)
+		.bind(...pageBinds, page.limit)
 		.all<XPost>();
 	const posts = results ?? [];
 	const last = posts[posts.length - 1];
@@ -524,7 +533,7 @@ export async function listX(db: D1Database, url: URL, page: PageQuery) {
 		x_posts: posts.map(toApiX),
 		total: Number(countRow?.count ?? 0),
 		next_cursor:
-			posts.length === page.limit && last ? encodeCursor(last.updated_at, last.id) : null,
+			posts.length === page.limit && last ? encodeCursor(last.created_at, last.id) : null,
 	};
 }
 
@@ -1606,6 +1615,35 @@ export async function exportAll(db: D1Database) {
 				.all<Record<string, unknown>>(),
 			db.prepare(`SELECT * FROM diary_entries ORDER BY entry_date`).all<Record<string, unknown>>(),
 		]);
+	const [
+		salesPlatforms,
+		marketWatchQueries,
+		marketResearchRuns,
+		marketItems,
+		marketSnapshots,
+		marketOpportunities,
+		marketWeeklyReports,
+		salesProducts,
+		salesListings,
+		salesListingRevisions,
+		salesPublications,
+		salesPerformance,
+		salesAuditLog,
+	] = await Promise.all([
+		db.prepare(`SELECT * FROM sales_platforms ORDER BY code`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM market_watch_queries ORDER BY id`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM market_research_runs ORDER BY updated_at DESC`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM market_items ORDER BY updated_at DESC`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM market_snapshots ORDER BY observed_date DESC`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM market_opportunities ORDER BY updated_at DESC`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM market_weekly_reports ORDER BY week DESC`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM sales_products ORDER BY id`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM sales_listings ORDER BY id`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM sales_listing_revisions ORDER BY listing_id, revision_no`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM sales_publications ORDER BY performed_at DESC`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM sales_performance ORDER BY week DESC`).all<Record<string, unknown>>(),
+		db.prepare(`SELECT * FROM sales_audit_log ORDER BY created_at DESC LIMIT 2000`).all<Record<string, unknown>>(),
+	]);
 	return {
 		blog_posts: posts.results ?? [],
 		blog_ideas: ideas.results ?? [],
@@ -1618,5 +1656,18 @@ export async function exportAll(db: D1Database) {
 		app_test_results: testResults.results ?? [],
 		tasks: tasks.results ?? [],
 		diary_entries: diary.results ?? [],
+		sales_platforms: salesPlatforms.results ?? [],
+		market_watch_queries: marketWatchQueries.results ?? [],
+		market_research_runs: marketResearchRuns.results ?? [],
+		market_items: marketItems.results ?? [],
+		market_snapshots: marketSnapshots.results ?? [],
+		market_opportunities: marketOpportunities.results ?? [],
+		market_weekly_reports: marketWeeklyReports.results ?? [],
+		sales_products: salesProducts.results ?? [],
+		sales_listings: salesListings.results ?? [],
+		sales_listing_revisions: salesListingRevisions.results ?? [],
+		sales_publications: salesPublications.results ?? [],
+		sales_performance: salesPerformance.results ?? [],
+		sales_audit_log: salesAuditLog.results ?? [],
 	};
 }

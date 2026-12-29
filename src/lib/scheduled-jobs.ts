@@ -1,3 +1,4 @@
+import { checkSalesWeeklyRunDelay } from "@/lib/market-research-service";
 import { LOCAL_SOURCE, recordAutomationRun } from "@/lib/automation-ingest";
 import { getBoundEnv } from "@/lib/db";
 import {
@@ -154,6 +155,17 @@ export async function runWebAnalyticsCron(options: { backfill?: boolean } = {}):
 			finishedAt: new Date().toISOString(),
 			error: message,
 		});
+		return false;
+	}
+}
+
+export async function runSalesDelayCheckCron(): Promise<boolean> {
+	try {
+		const result = await checkSalesWeeklyRunDelay();
+		console.log("sales-delay-check:", JSON.stringify(result));
+		return true;
+	} catch (error) {
+		console.error("sales-delay-check failed", error);
 		return false;
 	}
 }
