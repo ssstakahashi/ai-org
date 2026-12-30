@@ -5604,3 +5604,16 @@ a.automation-link:hover {
 	overflow-wrap: normal;
 	line-height: 1.6;
 }
+
+/* 長い本文を持つページがある場合、一覧の説明欄を画面幅に収める */
+@media (min-width: 768px) {
+	.x-schedule-scroll > .pages-master-table:has(.pages-detail-link) {
+		width: 100%;
+	}
+}
+
+.pages-master-table tr:has(.pages-detail-link) .page-card-path,
+.pages-master-table tr:has(.pages-detail-link) td.pages-table-body {
+	overflow-wrap: anywhere;
+}
+
