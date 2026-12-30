@@ -2,6 +2,10 @@
 
 `package.json` の `version` と同期する。git コミットのたびにこのファイルを更新する（規約: `.cursor/rules/version-changelog-on-commit.mdc`）。
 
+## 0.0.123 (2026-12-30)
+
+- ページ管理に、本文をMarkdownで表示する詳細画面（`/pages/[id]`）を追加した。一覧の長い説明は冒頭のみ表示し、詳細画面へリンクする。DB 変更なし
+
 ## 0.0.122 (2026-12-29)
 
 - 販売プラットフォーム調査・出品管理（BOOTH / note）機能を追加（PostgreSQL 13テーブル、`/api/v1/market-research/*`、`/api/v1/sales/*`、限定ロール `market_researcher` / `content_proposer`、業務台帳自動連携、`/sales` 画面一式、`/export` 対象追加）

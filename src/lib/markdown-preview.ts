@@ -18,7 +18,28 @@ export type BlockNode =
 	| { type: "svg"; markup: string; caption?: string }
 	| { type: "hr" };
 
-function splitCells(line: string): string[] {
+function splitCells(line: string, supportEscapedPipes = false): string[] {
+	if (supportEscapedPipes) {
+		const content = line.replace(/^\|/, "");
+		const cells: string[] = [];
+		let current = "";
+		for (let i = 0; i < content.length; i++) {
+			const char = content[i] ?? "";
+			if (char === "\\" && content[i + 1] === "|") {
+				current += "|";
+				i++;
+			} else if (char === "|") {
+				cells.push(current.trim());
+				current = "";
+			} else {
+				current += char;
+			}
+		}
+		if (current !== "" || !content.endsWith("|") || content.endsWith("\\|")) {
+			cells.push(current.trim());
+		}
+		return cells;
+	}
 	return line
 		.replace(/^\|/, "")
 		.replace(/\|$/, "")
@@ -322,21 +343,25 @@ function consumeContinuations(lines: string[], start: number): { text: string; n
 export type ParseMarkdownPreviewOptions = {
 	/** 区切り行が無くても、列数が揃った `|` 行は表にする */
 	inferPipeTables?: boolean;
+	/** 表のセル内でエスケープされた縦棒を区切りとして扱わない */
+	supportEscapedPipes?: boolean;
 };
 
 function pipeTableBlock(
 	tableLines: string[],
 	inferPipeTables: boolean,
+	supportEscapedPipes = false,
 ): Extract<BlockNode, { type: "table" }> | null {
+	const split = (line: string) => splitCells(line, supportEscapedPipes);
 	if (tableLines.length >= 2 && isSeparatorRow(tableLines[1] ?? "")) {
 		return {
 			type: "table",
-			headers: splitCells(tableLines[0] ?? "").map(parseInline),
-			rows: tableLines.slice(2).map((row) => splitCells(row).map(parseInline)),
+			headers: split(tableLines[0] ?? "").map(parseInline),
+			rows: tableLines.slice(2).map((row) => split(row).map(parseInline)),
 		};
 	}
 	if (!inferPipeTables || tableLines.length < 2) return null;
-	const parsed = tableLines.map(splitCells);
+	const parsed = tableLines.map(split);
 	const width = parsed[0]?.length ?? 0;
 	if (width < 2 || !parsed.every((row) => row.length === width)) return null;
 	const [headers, ...rows] = parsed;
@@ -415,7 +440,7 @@ export function parseMarkdownPreview(
 				tableLines.push((lines[index] ?? "").trim());
 				index += 1;
 			}
-			const table = pipeTableBlock(tableLines, options?.inferPipeTables === true);
+			const table = pipeTableBlock(tableLines, options?.inferPipeTables === true, options?.supportEscapedPipes === true);
 			if (table) {
 				blocks.push(table);
 			} else {

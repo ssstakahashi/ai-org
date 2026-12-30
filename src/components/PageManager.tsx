@@ -105,6 +105,27 @@ function PageLinks({ pages }: { pages: PageWithCategory[] }) {
 	);
 }
 
+const PAGE_BODY_PREVIEW_LENGTH = 120;
+
+function PageBodyPreview({ page }: { page: PageWithCategory }) {
+	const detailPath = `/pages/${encodeURIComponent(page.id)}`;
+	const isLong = Array.from(page.body).length > PAGE_BODY_PREVIEW_LENGTH;
+	if (!isLong && page.path !== detailPath) return <>{page.body}</>;
+
+	const paragraphs = page.body.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+	const beginning = paragraphs.find((line) => !line.startsWith("#")) ?? page.body;
+	const preview = Array.from(isLong ? beginning : page.body);
+	return (
+		<>
+			{preview.slice(0, PAGE_BODY_PREVIEW_LENGTH).join("")}
+			{isLong ? "…" : null}
+			<div className="pages-detail-link">
+				<Link href={detailPath}>詳細を見る</Link>
+			</div>
+		</>
+	);
+}
+
 function uniqueTags(pages: PageWithCategory[]): Tag[] {
 	const map = new Map<string, Tag>();
 	for (const page of pages) {
@@ -297,7 +318,7 @@ function PageListTable({ pages }: { pages: PageWithCategory[] }) {
 									<td>
 										<TagChips tags={page.tags} />
 									</td>
-									<td className="pages-table-body">{page.body}</td>
+									<td className="pages-table-body"><PageBodyPreview page={page} /></td>
 								</tr>
 							))}
 						</tbody>

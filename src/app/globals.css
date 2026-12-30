@@ -5525,3 +5525,82 @@ a.automation-link:hover {
 .pages-tag-table .color-field-label {
 	white-space: nowrap;
 }
+
+.pages-master-table td.pages-table-body .pages-detail-link {
+	margin-top: 0.35rem;
+}
+
+.page-detail {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.page-detail-back {
+	margin: 0 0 1rem;
+}
+
+.page-detail > h2 {
+	margin: 0 0 0.75rem;
+}
+
+.page-detail-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+	margin-bottom: 1.25rem;
+}
+
+.markdown-preview.page-detail-markdown {
+	gap: 1rem;
+	color: var(--foreground);
+	font-size: 0.95rem;
+}
+
+.markdown-preview.page-detail-markdown > * {
+	min-width: 0;
+}
+
+.markdown-preview.page-detail-markdown h1 {
+	font-size: 1.6rem;
+}
+
+.markdown-preview.page-detail-markdown h2 {
+	margin-top: 1rem;
+	padding-bottom: 0.35rem;
+	border-bottom: 1px solid var(--line);
+	font-size: 1.3rem;
+}
+
+.markdown-preview.page-detail-markdown h3 {
+	margin-top: 0.4rem;
+	font-size: 1.08rem;
+}
+
+.markdown-preview.page-detail-markdown .x-schedule-table {
+	width: 100%;
+	min-width: 32rem;
+	color: var(--foreground);
+}
+
+.markdown-preview.page-detail-markdown .x-schedule-table th,
+.markdown-preview.page-detail-markdown .x-schedule-table td {
+	white-space: normal;
+	overflow-wrap: break-word;
+	border: 1px solid var(--line);
+	padding: 0.5rem 0.75rem;
+}
+
+.markdown-preview.page-detail-markdown .x-schedule-table th {
+	border-color: var(--line);
+	color: var(--foreground);
+}
+
+.markdown-preview.page-detail-markdown pre {
+	max-width: 100%;
+	overflow-x: auto;
+	color: var(--foreground);
+	white-space: pre;
+	overflow-wrap: normal;
+	line-height: 1.6;
+}

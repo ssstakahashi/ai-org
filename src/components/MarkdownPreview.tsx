@@ -10,6 +10,7 @@ type Props = {
 	className?: string;
 	/** 区切り行が無い Markdown 表も表にする（テスト計画向け） */
 	inferPipeTables?: boolean;
+	supportEscapedPipes?: boolean;
 };
 
 function Inline({ nodes }: { nodes: InlineNode[] }) {
@@ -163,8 +164,8 @@ function Block({ block }: { block: BlockNode }) {
 	}
 }
 
-export function MarkdownPreview({ markdown, className, inferPipeTables }: Props) {
-	const blocks = parseMarkdownPreview(markdown, { inferPipeTables });
+export function MarkdownPreview({ markdown, className, inferPipeTables, supportEscapedPipes }: Props) {
+	const blocks = parseMarkdownPreview(markdown, { inferPipeTables, supportEscapedPipes });
 	const classes = ["markdown-preview", className].filter(Boolean).join(" ");
 
 	if (blocks.length === 0) {
