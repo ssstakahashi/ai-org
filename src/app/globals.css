@@ -5627,3 +5627,62 @@ a.automation-link:hover {
 	overflow-wrap: anywhere;
 }
 
+
+/* 要件定義：機能・ページリストへのリンク */
+.requirement-sheet-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 0.75rem;
+	margin-bottom: 0.75rem;
+	padding: 0.6rem 0.75rem;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+
+.requirement-sheet-links-label {
+	font-weight: 700;
+	color: var(--foreground);
+}
+
+.requirement-sheet-links .requirement-sheet-link {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+	max-width: 100%;
+	padding: 0.35rem 0.75rem;
+	border: 1px solid var(--accent);
+	border-radius: 6px;
+	background: var(--panel);
+	color: var(--accent);
+	font-weight: 600;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.requirement-sheet-links .requirement-sheet-link:hover {
+	background: var(--accent-soft);
+	text-decoration: underline;
+}
+
+.requirement-sheet-links .requirement-sheet-link.is-related {
+	background: var(--accent);
+	color: #ffffff;
+	font-weight: 700;
+	box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.requirement-sheet-links .requirement-sheet-link:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 3px;
+}
+
+.requirement-sheet-link-badge {
+	padding: 0 0.4rem;
+	border: 1px solid currentColor;
+	border-radius: 4px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+}

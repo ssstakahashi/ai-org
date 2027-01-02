@@ -48,6 +48,7 @@ import {
 	type AppListSort,
 	type RequirementListSort,
 } from "@/lib/app-requirements-prefs";
+import { APP_REQUIREMENTS_SHEET_LINKS } from "@/lib/app-requirements-sheet-links";
 import { formatRequirementClipboard } from "@/lib/requirements-clipboard";
 import {
 	APP_REQUIREMENT_STATUS_LABEL,
@@ -1001,6 +1002,35 @@ export function AppRequirementsManager({
 
 	return (
 		<>
+			<nav className="requirement-sheet-links" aria-label="機能・ページリスト">
+				<span className="requirement-sheet-links-label">機能・ページリスト</span>
+				{APP_REQUIREMENTS_SHEET_LINKS.map((link) => {
+					const related =
+						prefsReady &&
+						selectedApp !== undefined &&
+						link.appGroups.includes(selectedApp.app_group.trim());
+					return (
+						<a
+							key={link.href}
+							href={link.href}
+							target="_blank"
+							rel="noopener noreferrer"
+							className={
+								related
+									? "requirement-sheet-link is-related"
+									: "requirement-sheet-link"
+							}
+						>
+							{link.label}
+							{related ? (
+								<span className="requirement-sheet-link-badge">選択中のグループ</span>
+							) : null}
+							<span aria-hidden="true">↗</span>
+							<span className="sr-only">（新しいタブで開く）</span>
+						</a>
+					);
+				})}
+			</nav>
 			<section className="panel">
 				<div className="panel-head">
 					<h2>
